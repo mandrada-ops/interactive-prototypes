@@ -435,3 +435,72 @@ table.items-table { font-size: 14px; }
 .ebr-msg { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; color: var(--error); font-size: 12px; line-height: 14px; }
 .ebr-row .trash { width: 36px; height: 36px; }
 .ebr-more { align-self: flex-start; font-size: 14px; margin-top: 8px; }
+
+/* ---------- Dec 14 Figma update ---------- */
+/* Two-column layout (TO-DO 10): hub cards and item cards */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+/* HF / List Card (V2-1) */
+.lists.grid2 .list-card { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 20px 16px 16px 18px; }
+.list-card .lc-top { display: flex; align-items: center; gap: 12px; }
+.list-card .lc-top .name-row { flex: 1; }
+.list-card .lc-count { font-size: 14px; color: var(--text-3); white-space: nowrap; }
+.list-card .lc-chev { display: inline-flex; color: var(--ink); }
+.list-card .updated { margin: 4px 0 0; }
+.list-card .lc-bottom { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.list-card .lc-bottom .thumbs { flex: 1; gap: 12px; }
+.list-card .lc-bottom .thumbs .thumb-56, .list-card .lc-bottom .thumbs .thumb-more { width: 44px; height: 48px; }
+.list-card .lc-bottom .thumb-more { background: var(--fill); font-size: 14px; color: var(--ink); }
+.list-card.is-pinned { border: 1px solid var(--ink); }
+.pin-btn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-control); color: var(--ink); flex: none; }
+button.pin-btn:hover { background: var(--fill); }
+.pin-btn.is-fixed { cursor: default; }
+/* V2-1t · My Lists table view */
+.lists-table td { height: 58px; }
+.lists-table tbody tr { cursor: pointer; }
+.lists-table tbody tr:hover td { background: #FAFAFA; }
+.lists-table th:first-child, .lists-table td:first-child { padding-left: 16px; }
+.lists-table .name-row { display: flex; align-items: center; gap: 12px; }
+.lists-table .name-row a { text-decoration: none; font-weight: 500; }
+.lists-table th { text-transform: uppercase; font-size: 13px; letter-spacing: .02em; }
+.lists-table .c-num { text-align: right; padding-right: 24px; width: 90px; }
+.lists-table .c-pin { width: 56px; }
+.lists-table .c-act { text-align: right; width: 150px; }
+.lists-table .c-chev { width: 48px; }
+.lists-table .c-chev a { display: inline-flex; }
+/* HF / Item Card, desktop: two per row */
+.rows.grid2 { gap: 20px; }
+.row.tile { display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 20px; row-gap: 12px; align-items: start; padding: 16px 12px 16px 16px; min-height: 0; }
+.row.tile > .cb-hit { margin: -8px -8px -8px -8px; }
+.row.tile .info { gap: 4px; }
+.row.tile .pname { display: block; }
+.row.tile .tile-foot { grid-column: 3 / -1; display: flex; align-items: center; gap: 12px; }
+.row.tile .tile-foot .line-total { width: auto; text-align: left; font-size: 16px; font-weight: 500; margin: 0; }
+.row.tile .heart { margin: -6px 0 0; }
+.price { font-size: 12px; line-height: 14px; color: var(--text-2); }
+.price.sale b { color: var(--error); font-weight: 400; }
+.price.sale s { color: var(--text-3); margin-left: 4px; }
+.t-sale { color: var(--error); }
+.t-was { color: var(--text-3); font-size: 12px; }
+/* Add Products / CSV File / Enter by Row: entry-only SKU + Qty rows */
+.ap-entry { display: flex; gap: 12px; align-items: center; }
+.ap-entry .field { flex: 1; }
+.ap-entry .btn { gap: 6px; }
+.sr-body { gap: 10px; }
+.sr-sum { margin: 0; font-size: 12px; color: var(--text-2); }
+.sr-cols { display: grid; grid-template-columns: 1fr 100px 40px; gap: 10px; font-size: 12px; color: var(--text-2); }
+.sr-row { display: grid; grid-template-columns: 1fr 100px 40px; column-gap: 10px; row-gap: 6px; align-items: center; }
+.sr-sku { position: relative; display: flex; }
+.sr-row input { width: 100%; height: 30px; border: 1px solid var(--text-2); border-radius: var(--r-control); padding: 0 32px 0 10px; font: inherit; font-size: 14px; background: var(--white); color: var(--ink); }
+.sr-row input.sr-qty { padding: 0 10px; }
+.sr-row input::placeholder { color: var(--text-3); }
+.sr-row input:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+.sr-row input.err { border-color: var(--error); }
+.sr-x { position: absolute; right: 2px; top: 0; height: 30px; width: 28px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.sr-sku input:placeholder-shown + .sr-x { display: none; }
+.sr-row .trash { width: 36px; height: 36px; }
+.sr-msg { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; color: var(--error); font-size: 12px; line-height: 14px; margin-top: -2px; }
+.sr-body .empty { background: var(--white); border: 1px solid var(--divider); }
+/* Footer: customer type switch */
+.seg-label { margin-left: 8px; }
+.view-switch button { padding: 4px 12px; font-size: 12px; color: #E0E0E0; text-decoration: none !important; }
+.view-switch button.on { background: var(--white); color: var(--ink); font-weight: 600; }

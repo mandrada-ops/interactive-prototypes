@@ -405,3 +405,37 @@ html.bs-open { overflow: hidden; } /* on html only, so the sticky header keeps s
 .stock-note.is-pab { color: var(--warning); }
 /* Disabled steppers on blocked items show 0 and a $0.00 total */
 .card.is-oos .line-total { color: var(--ink); }
+
+/* ---------- Dec 14 Figma update ---------- */
+/* Discount pricing: sale price in red, base price struck through */
+.price.sale b { color: var(--error); font-weight: 400; }
+.price.sale s { color: var(--text-3); margin-left: 4px; }
+/* Hub list cards: pin and chevron on the right, the whole card opens the list */
+.list-card { cursor: pointer; }
+.list-card .head a { text-decoration: none; color: inherit; }
+.lc-right { display: flex; align-items: center; gap: 8px; margin: -6px -4px 0 0; }
+.pin-btn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-control); color: var(--ink); }
+button.pin-btn:hover { background: var(--fill); }
+.pin-btn.is-fixed { cursor: default; }
+/* Add Products (M-9) and CSV File review (M-11): entry box, then SKU + Qty rows on grey */
+.ap-entry { display: flex; gap: 12px; align-items: center; }
+.ap-entry .field { flex: 1; }
+.ap-entry .field .control { height: 40px; }
+.ap-entry .btn { flex: none; gap: 6px; }
+.ap-hint { margin: -8px 0 0; }
+.sr-area { background: var(--fill); margin: 0 calc(-1 * var(--pad)) -24px; padding: 16px var(--pad) 24px; flex: 1; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--divider); }
+.sr-area .empty { background: var(--white); }
+.sr-sum { margin: 0; font-size: 12px; line-height: 14px; color: var(--text-2); }
+.sr-cols { display: grid; grid-template-columns: 1fr 88px 32px; gap: 8px; font-size: 12px; line-height: 14px; color: var(--text-2); }
+.sr-row { display: grid; grid-template-columns: 1fr 88px 32px; column-gap: 8px; row-gap: 6px; align-items: center; }
+.sr-sku { position: relative; display: flex; }
+.sr-row input { width: 100%; height: 36px; border: 1px solid var(--text-2); border-radius: var(--r-control); padding: 0 34px 0 10px; font: inherit; font-size: 16px; background: var(--white); color: var(--ink); }
+.sr-row input.sr-qty { padding: 0 10px; }
+.sr-row input::placeholder { color: var(--text-3); }
+.sr-row input:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+.sr-row input.err { border-color: var(--error); }
+.sr-x { position: absolute; right: 2px; top: 2px; height: 32px; width: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.sr-sku input:placeholder-shown + .sr-x { display: none; }
+.sr-row .trash { width: 32px; height: 36px; }
+.sr-msg { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 4px; color: var(--error); font-size: 12px; line-height: 14px; }
+.sr-msg svg { margin-top: 0; }

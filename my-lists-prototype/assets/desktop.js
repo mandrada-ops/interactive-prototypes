@@ -5,7 +5,7 @@
    are the same on both. Side panels, menus and dialogs open on top of the page instead of as separate pages. */
 const D = {};
 const appEl = () => $('#app');
-const DPAGE = { list: 5, table: 10, orders: 4, orderItems: 4, products: 10, review: 5 };
+const DPAGE = { list: 10, table: 10, orders: 4, orderItems: 4, products: 10, review: 5 };
 const dListUrl = id => `desktop-list.html?id=${encodeURIComponent(id)}`;
 
 /* ---------- Shell ---------- */
@@ -31,6 +31,8 @@ function shell(main, { bar = '', overlay = '', mobileHref = 'hub.html' } = {}) {
     <footer class="d-footer"><div class="wrap">
       <span>Clickable wireframe · sample products and prices</span>
       <span class="view-switch" role="group" aria-label="Prototype view"><a href="${esc(mobileHref)}">Mobile</a><span class="on" aria-current="page">Desktop</span></span>
+      <span class="seg-label">Customer:</span><span class="view-switch" role="group" aria-label="Customer type">${[['cosmoprof', 'Pro'], ['portal', 'Portal']].map(([v, t]) =>
+        `<button type="button" data-act="segment" data-seg="${v}" class="${S.segment === v ? 'on' : ''}" aria-pressed="${S.segment === v}">${t}</button>`).join('')}</span>
       <button type="button" data-act="reset">Reset prototype</button>
     </div></footer>
     ${overlay}`;
@@ -45,6 +47,10 @@ document.addEventListener('click', e => {
   if (a === 'oos') toast('Not part of this prototype');
   if (a === 'notify') toast("We'll email you when it's back in stock");
   if (a === 'reset') { resetState(); location.reload(); }
+  if (a === 'segment' && S.segment !== t.dataset.seg) {
+    S.segment = t.dataset.seg; commit(); window.rerender();
+    toast(S.segment === 'portal' ? 'Portal customer: Add Products opens on Enter by Row' : 'Pro customer: Add Products opens on Bulk Add');
+  }
 });
 
 /* ---------- Overlay state: one menu or one panel at a time ---------- */
@@ -103,8 +109,8 @@ function menuClick(t) {
 
 /* ---------- Shared pieces ---------- */
 const viewToggle = view => `<span class="vtoggle" role="group" aria-label="View">
-  <button type="button" data-act="view" data-view="list" aria-pressed="${view === 'list'}" aria-label="List view">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', 18)}</button>
-  <button type="button" data-act="view" data-view="table" aria-pressed="${view === 'table'}" aria-label="Table view">${svg('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16"/>', 18)}</button>
+  <button type="button" data-act="view" data-view="list" aria-pressed="${view === 'list'}" aria-label="Grid view">${ICON.grid(18)}</button>
+  <button type="button" data-act="view" data-view="table" aria-pressed="${view === 'table'}" aria-label="Table view">${ICON.table(18)}</button>
 </span>`;
 const filterBtn = count => `<button type="button" class="filter-btn" data-act="open-filter">${ICON.sliders(22)}Filter${count ? `<span class="badge" aria-label="${count} filters applied">${count}</span>` : ''}</button>`;
 const filterParamsD = f => Object.fromEntries(COPY.filterGroups.map(([k]) => [k, (f[k] || []).join(',') || null]));
@@ -119,23 +125,23 @@ const variant = p => p.color && /·/.test(p.meta) ? `<span class="swatch"><i sty
   : p.color && p.type.includes('Color') ? `<span class="swatch"><i style="background:${swatchTone[p.color] || '#CCC'}"></i>${esc(p.meta)}</span>` : esc(p.meta);
 const trashBtn = (key, name) => `<button type="button" class="trash" data-act="trash" data-key="${esc(key)}" aria-label="Remove ${esc(name)}">${ICON.trash()}</button>`;
 
-/* Item row (Item Card, desktop) */
-function itemRow(p, { key, qty, sel, extra, trash = false, lastQty, selectBlocked = false }) {
+/* HF / Item Card, desktop (V2-2): two per row. Checkbox, photo, details and heart on top;
+   total and trash under the details, quantity stepper on the right. */
+function itemRow(p, { key, qty, sel, extra, trash = false, selectBlocked = false }) {
   const b = blocked(p), canSel = !b || selectBlocked;
-  return `<article class="row${b ? ' is-oos' : ''}">
+  return `<article class="row tile${b ? ' is-oos' : ''}">
     ${checkbox(sel && canSel, `data-act="sel" data-key="${esc(key)}" ${canSel ? '' : 'disabled'}`, `Select ${p.name}`)}
     ${thumb(p, 72)}
     <div class="info">
       <span class="brand">${esc(p.brand)}</span>
-      <span class="pname">${esc(p.name)}${heart(p)}</span>
+      <span class="pname">${esc(p.name)}</span>
       <span class="detail">SKU ${p.sku} · ${esc(p.meta)}</span>
-      ${extra ? `<span class="stock">${esc(extra)}</span>` : b ? '' : `<span class="stock">In stock</span>`}
-      ${stockNote(p)}
+      ${priceHtml(p)}
+      ${extra ? `<span class="detail">${esc(extra)}</span>` : ''}
+      ${stockNote(p, qty)}
     </div>
-    <span class="ea">${money(p.price)} ea</span>
-    ${lastQty ? `<span class="qty-col">${stepper(b ? 0 : qty, key, { disabled: b })}<span class="last">Last ordered: ${lastQty}</span></span>` : stepper(b ? 0 : qty, key, { disabled: b })}
-    <span class="line-total">${money(b ? 0 : p.price * qty)}</span>
-    ${trash ? trashBtn(key, p.name) : ''}
+    ${heart(p)}
+    <div class="tile-foot"><span class="line-total">${money(b ? 0 : p.price * qty)}</span>${trash ? trashBtn(key, p.name) : ''}<span class="grow"></span>${stepper(b ? 0 : qty, key, { disabled: b })}</div>
   </article>`;
 }
 
@@ -145,13 +151,13 @@ function itemTable(rows, { last = false, trash = false, selectBlocked = false } 
     <thead><tr><th class="c-cb"><span class="sr-only">Select</span></th><th>Product</th><th></th><th>Brand</th><th>SKU</th><th>Variant</th>${last ? '<th>Last bought</th>' : ''}<th>Price</th><th>Qty</th><th>Total</th>${trash ? '<th></th>' : ''}</tr></thead>
     <tbody>${rows.map(r => { const p = product(r.sku), b = blocked(p), canSel = !b || selectBlocked; return `<tr class="${b ? 'is-oos' : ''}">
       <td class="c-cb">${checkbox(r.sel && canSel, `data-act="sel" data-key="${esc(r.key)}" ${canSel ? '' : 'disabled'}`, `Select ${p.name}`)}</td>
-      <td class="c-name">${esc(p.name)}${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span>` : p.pab ? `<span class="pab-line">${ICON.warn(14)}${esc(COPY.brandNotAvailable)}</span>` : ''}</td>
+      <td class="c-name">${esc(p.name)}${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span>` : p.pab ? `<span class="pab-line">${ICON.warn(14)}${esc(COPY.brandNotAvailable)}</span>` : overStock(p, r.qty) ? `<span class="oos-line">${esc(overStock(p, r.qty))}</span>` : ''}</td>
       <td>${heart(p)}</td>
       <td>${esc(p.brand.replace(' Professional', ''))}</td>
       <td>${p.sku}</td>
       <td>${variant(p)}</td>
       ${last ? `<td>${fmtDay(r.last)}</td>` : ''}
-      <td>${money(p.price)}</td>
+      <td>${p.was ? `<span class="t-sale">${money(p.price)}</span> <s class="t-was">${money(p.was)}</s>` : money(p.price)}</td>
       <td>${stepper(b ? 0 : r.qty, r.key, { disabled: b, compact: true })}</td>
       <td class="c-total">${money(b ? 0 : p.price * r.qty)}</td>
       ${trash ? `<td>${trashBtn(r.key, p.name)}</td>` : ''}
@@ -222,131 +228,56 @@ function filterClick(t, apply) {
 const startFilter = current => openPanel('filter', { draft: JSON.parse(JSON.stringify(current)), openGroups: new Set(['brand']), brandQ: '' });
 
 /* =========================================================
-   Bulk Add (V2-B1, V2-B2) and Upload (V2-U1b, V2-U2b) side panels
+   Add Products (V2-B1, V2-B2, V2-B3, V2-P2, V2-P3) and CSV File (V2-U1b, V2-U2b) side panels.
+   Entry-only: no product cards, just SKU + Qty rows with their errors.
+   Portal customers open on Enter by Row; CosmoProf customers open on Bulk Add (TO-DO 12).
    ========================================================= */
-function resolveSkuD(raw) {
-  const t = String(raw).trim().toUpperCase();
-  if (!t) return { error: DATA.invalidMessage };
-  const full = t.startsWith('USA-') ? t : 'USA-' + t;
-  if (DATA.errors[full]) return { error: DATA.errors[full] };
-  if (DATA.catalog[full]) return { sku: full };
-  return { error: DATA.invalidMessage };
-}
-function resultsD(rows, { fromFile, list, limit, more } = {}) {
-  const errs = rows.filter(r => r.error), items = rows.filter(r => !r.error);
-  const selectable = items.filter(r => !product(r.sku).oos);
-  const nSel = selectable.filter(r => r.sel).length;
-  const shownItems = limit && !more ? items.slice(0, Math.max(0, limit - errs.length)) : items;
-  return `<div class="results-head">
-      ${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}<span>Select All</span>
-      <span class="n">${plural(rows.length, fromFile ? 'row' : 'result')}${errs.length ? ` · ${errs.length} need attention` : ''}</span>
-    </div>
-    ${errs.length ? `<div class="attn-summary" role="alert">${errs.length === 1 ? `1 ${fromFile ? 'row needs' : 'entry needs'} attention.` : `${errs.length} ${fromFile ? 'rows need' : 'entries need'} attention.`}</div>` : ''}
-    ${errs.map(r => `<div class="err-row"><div class="line">
-        ${checkbox(false, 'disabled', `Select ${r.raw}`)}
-        ${field({ id: `fix-${r.key}`, label: r.row ? `Row ${r.row} · SKU / UPC` : 'SKU / UPC', value: r.raw, error: true, attrs: `data-fix="${esc(r.key)}"` })}
-        ${trashBtn(r.key, r.raw)}
-      </div><span class="msg">${ICON.alert()}${esc(r.error)}</span></div>`).join('')}
-    ${shownItems.map(r => { const p = { ...product(r.sku), pab: false }; return `<div class="pcard${p.oos ? ' is-oos' : ''}">
-      ${checkbox(r.sel && !p.oos, `data-act="sel" data-key="${esc(r.key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}
-      ${thumb(p, 48)}
-      <div class="info"><span class="brand">${esc(p.brand)}</span><span class="pname">${esc(p.name)}</span>
-        <span class="detail">${r.row ? `Row ${r.row} · ` : ''}SKU ${p.sku} · ${esc(p.meta)}</span>${p.oos ? `<span class="stock-note is-oos">${ICON.alert(16)}${esc(COPY.outOfStockLong)}</span>` : ''}</div>
-      ${trashBtn(r.key, p.name)}
-      <div class="row2">${stepper(r.qty, r.key, { disabled: p.oos })}<span class="ea" style="text-align:left">${money(p.price)} ea</span><span class="line-total">${money(p.price * r.qty)}</span></div>
-    </div>`; }).join('')}
-    ${items.length > shownItems.length ? `<button type="button" class="more-link" data-act="review-more">Show ${items.length - shownItems.length} more items</button>` : ''}`;
-}
-function resultsFootD(list, rows) {
-  const sel = rows.filter(r => !r.error && r.sel && !product(r.sku).oos);
-  return `<div class="panel-foot start"><button type="button" class="btn btn-primary" data-act="to-list" ${sel.length ? '' : 'disabled'}>Add to ${esc(list.name)}</button></div>`;
-}
-function finishD(a, list, rows) {
-  const sel = rows.filter(r => !r.error && r.sel && !product(r.sku).oos).map(r => ({ sku: r.sku, qty: r.qty }));
-  if (!sel.length) return;
-  if (a === 'to-list') { mergeIntoList(list, sel); commit(); closePanel({ msg: `${plural(sel.length, 'item')} added to ${list.name}` }); }
-}
-
-/* Bulk Add: the text box is the source of truth; rows derive from it. Results start unselected.
-   Enter by Row (V2-B3, desktop only): one SKU or UPC per row; Tab goes SKU > Qty > next SKU. */
-const EBR_ROWS = 15;
-const blankRows = n => Array.from({ length: n }, () => ({ sku: '', qty: '', err: '' }));
-const bulk = { text: '', qty: {}, picked: {}, mode: 'bulk', rows: blankRows(EBR_ROWS) };
-function bulkRows() {
-  const out = new Map();
-  bulk.text.split(/[\s,;]+/).filter(Boolean).forEach(raw => {
-    const r = resolveSkuD(raw);
-    const key = r.sku || 'raw:' + raw.toUpperCase();
-    if (out.has(key)) { if (!bulk.qty[key]) out.get(key).qty++; return; }
-    out.set(key, { key, raw, sku: r.sku, error: r.error, qty: bulk.qty[key] || 1, sel: !r.error && !!bulk.picked[key] });
-  });
-  const all = [...out.values()];
-  return [...all.filter(r => r.error), ...all.filter(r => !r.error)];
-}
-const apModes = () => `<div class="segmented ap-mode" role="group" aria-label="How to add products">
-  <button type="button" data-act="ap-mode" data-mode="bulk" aria-pressed="${bulk.mode === 'bulk'}">Bulk Add</button>
-  <button type="button" data-act="ap-mode" data-mode="rows" aria-pressed="${bulk.mode === 'rows'}">Enter by Row</button></div>`;
-const ebrValid = () => bulk.rows.filter(r => r.sku.trim() && !resolveSkuD(r.sku).error);
-function enterByRowPanel(list) {
-  const rowsHtml = bulk.rows.map((r, i) => `<div class="ebr-row${r.err ? ' error' : ''}">
-      <span class="ebr-sku"><input id="ebr-s-${i}" data-ebr="sku" data-i="${i}" value="${esc(r.sku)}" placeholder="e.g., 123456" autocomplete="off" autocapitalize="characters" aria-label="Row ${i + 1} SKU or UPC" ${r.err ? `aria-invalid="true" aria-describedby="ebr-m-${i}"` : ''} ${i === 0 ? 'data-autofocus' : ''}>
-        <button type="button" class="clear" tabindex="-1" data-act="ebr-x" data-i="${i}" aria-label="Clear row ${i + 1}">${ICON.close(16)}</button></span>
-      <input id="ebr-q-${i}" class="ebr-qty" data-ebr="qty" data-i="${i}" value="${esc(r.qty)}" inputmode="numeric" autocomplete="off" aria-label="Row ${i + 1} quantity">
-      <button type="button" class="trash" tabindex="-1" data-act="ebr-del" data-i="${i}" aria-label="Delete row ${i + 1}">${ICON.trash()}</button>
-      ${r.err ? `<span class="ebr-msg" id="ebr-m-${i}">${ICON.alert()}${esc(r.err)}</span>` : ''}
-    </div>`).join('');
-  return panel('', `${panelHead(COPY.addProducts, `Adding to ${list.name}`)}
-    <div class="panel-top">${apModes()}</div>
-    <div class="panel-body ebr">
-      <div class="ebr-head"><span>${esc(COPY.enterByRowHint)}</span><button type="button" class="clear-all" data-act="ebr-clear">Clear All</button></div>
-      <div class="ebr-cols" aria-hidden="true"><span>SKU or UPC</span><span>Qty</span></div>
-      ${rowsHtml}
-      <button type="button" class="link-btn ebr-more" data-act="ebr-more">+ Add 10 More Rows</button>
-    </div>
-    <div class="panel-foot start"><button type="button" class="btn btn-primary" data-act="ebr-add" ${ebrValid().length ? '' : 'disabled'}>Add to ${esc(list.name)}</button></div>`);
-}
-function ebrCheck(i) { const r = bulk.rows[i]; r.err = r.sku.trim() ? (resolveSkuD(r.sku).error || '') : ''; }
-function ebrClick(t, list) {
-  const a = t.dataset.act, i = +t.dataset.i;
-  if (a === 'ebr-x') { Object.assign(bulk.rows[i], { sku: '', err: '' }); window.rerender(); $(`#ebr-s-${i}`).focus(); return true; }
-  if (a === 'ebr-del') { bulk.rows.splice(i, 1); if (bulk.rows.length < EBR_ROWS) bulk.rows.push(...blankRows(1)); window.rerender(); return true; }
-  if (a === 'ebr-more') { bulk.rows.push(...blankRows(10)); window.rerender(); $(`#ebr-s-${bulk.rows.length - 10}`).focus(); return true; }
-  if (a === 'ebr-clear') { bulk.rows = blankRows(EBR_ROWS); window.rerender(); $('#ebr-s-0').focus(); return true; }
-  if (a === 'ebr-add') {
-    bulk.rows.forEach((r, n) => ebrCheck(n));
-    const ok = ebrValid(), bad = bulk.rows.filter(r => r.err).length;
-    if (!ok.length) { window.rerender(); return true; }
-    mergeIntoList(list, ok.map(r => ({ sku: resolveSkuD(r.sku).sku, qty: clampQty(parseInt(r.qty, 10) || 1) }))); list.updated = 'Today'; commit();
-    closePanel({ msg: `${plural(ok.length, 'item')} added to ${list.name}${bad ? `. ${plural(bad, 'row')} with errors skipped.` : ''}` });
-    return true;
-  }
-  return false;
+const EBR_ROWS = 15, REVIEW_PAGE = 10;
+const AP = { mode: 'bulk', text: '', rows: [], ebr: blankRows(EBR_ROWS) };
+const apRows = () => AP.mode === 'rows' ? AP.ebr : AP.rows;
+const apOrder = () => S.segment === 'portal' ? ['rows', 'bulk'] : ['bulk', 'rows'];
+const AP_LABEL = { bulk: 'Bulk Add', rows: 'Enter by Row' };
+const syncAddBtn = () => { const b = $('[data-act="to-list"]'); if (b) b.disabled = !rowsToAdd(ui.panel === 'upload' ? up.rows : apRows()).length; };
+const apEd = rowsEditor({ rows: apRows, rerender: () => window.rerender(), minRows: () => AP.mode === 'rows' ? EBR_ROWS : 0, onType: syncAddBtn });
+const apModes = () => `<div class="segmented ap-mode" role="group" aria-label="How to add products">${apOrder().map(m =>
+  `<button type="button" data-act="ap-mode" data-mode="${m}" aria-pressed="${AP.mode === m}">${AP_LABEL[m]}</button>`).join('')}</div>`;
+const rowsSum = (rows, noun) => { const c = rowsSummary(rows); return `<p class="sr-sum">${plural(c.n, noun)}${c.bad ? ` · ${c.bad} need attention` : ''}</p>`; };
+const addFootD = (list, rows) => `<div class="panel-foot start"><button type="button" class="btn btn-primary" data-act="to-list" ${rowsToAdd(rows).length ? '' : 'disabled'}>Add to ${esc(list.name)}</button></div>`;
+function addRowsD(list, rows) {
+  const ok = rowsToAdd(rows), bad = rowsSummary(rows).bad;
+  if (!ok.length) return;
+  mergeIntoList(list, ok); commit();
+  closePanel({ msg: `${plural(ok.length, 'item')} added to ${list.name}${bad ? `. ${plural(bad, 'row')} with errors skipped.` : ''}` });
 }
 
 function bulkPanel(list) {
-  if (bulk.mode === 'rows') return enterByRowPanel(list);
-  const rs = bulkRows();
-  return panel('', `${panelHead(COPY.addProducts, `Adding to ${list.name}`)}
-    <div class="panel-top">${apModes()}${field({ id: 'bulk', label: 'SKUs or UPCs', placeholder: 'e.g. 486160, 049301, 819886', value: bulk.text, clear: true, attrs: 'data-autofocus autocapitalize="characters"' })}
+  const head = panelHead(COPY.addProducts, `Adding to ${list.name}`);
+  if (AP.mode === 'rows') return panel('', `${head}
+    <div class="panel-top">${apModes()}</div>
+    <div class="panel-body grey sr-body">
+      <div class="ebr-head"><span>${esc(COPY.enterByRowHint)}</span><button type="button" class="clear-all" data-act="ebr-clear">Clear All</button></div>
+      ${skuRows(AP.ebr)}
+      <button type="button" class="link-btn ebr-more" data-act="ebr-more">+ Add 10 More Rows</button>
+    </div>
+    ${addFootD(list, AP.ebr)}`);
+  return panel('', `${head}
+    <div class="panel-top">${apModes()}
+      <div class="ap-entry">${field({ id: 'bulk', label: 'SKUs or UPCs', placeholder: 'SKUs or UPCs', value: AP.text, clear: true, attrs: 'data-autofocus autocapitalize="characters"' })}
+        <button type="button" class="btn btn-primary" data-act="add-entries">Add ${ICON.right(18)}</button></div>
       <span class="detail">${esc(COPY.bulkHint)}</span></div>
-    <div class="panel-body grey">${rs.length ? resultsD(rs, { list }) : `<div class="empty"><span class="circle"></span><b>${esc(COPY.bulkEmptyTitle)}</b>${esc(COPY.bulkEmptyBody)}</div>`}</div>
-    ${resultsFootD(list, rs)}`);
+    <div class="panel-body grey sr-body">${AP.rows.length ? `${rowsSum(AP.rows, 'result')}${skuRows(AP.rows)}` : `<div class="empty"><span class="circle"></span><b>${esc(COPY.bulkEmptyTitle)}</b>${esc(COPY.bulkEmptyBody)}</div>`}</div>
+    ${addFootD(list, AP.rows)}`);
 }
-const bulkModel = {
-  qty: k => bulkRows().find(r => r.key === k).qty,
-  setQty: (k, n) => { bulk.qty[k] = n; window.rerender(); },
-  toggle: k => { bulk.picked[k] = !bulk.picked[k]; window.rerender(); },
-  remove: k => {
-    const raw = k.startsWith('raw:') ? k.slice(4) : null;
-    bulk.text = bulk.text.split(/[\s,;]+/).filter(Boolean).filter(t => raw ? t.toUpperCase() !== raw : resolveSkuD(t).sku !== k).join(', ');
-    window.rerender();
-  }
-};
+function addEntries() {
+  const toks = AP.text.split(/[\s,;]+/).filter(Boolean);
+  if (!toks.length) return;
+  AP.rows.push(...toks.map(t => ({ sku: t.toUpperCase().replace(/^USA-/, ''), qty: '1' }))); AP.text = '';
+  window.rerender(); $('#bulk').focus();
+}
 
-/* Upload: choose a (simulated) file, then review its rows */
+/* CSV File: choose a (simulated) file, then fix its rows */
 const up = { step: 'choose', chosen: false, rows: [], more: false };
-const upResolved = () => up.rows.map(r => { const x = resolveSkuD(r.raw); return { ...r, sku: x.sku, error: x.error, sel: r.sel && !x.error }; })
-  .sort((a, b) => (b.error ? 1 : 0) - (a.error ? 1 : 0) || a.row - b.row);
+const upEd = rowsEditor({ rows: () => up.rows, rerender: () => window.rerender(), onType: syncAddBtn });
 function uploadPanel(list) {
   const U = DATA.upload;
   if (up.step === 'choose') return panel('', `${panelHead(COPY.uploadCsv, `Adding to ${list.name}`)}
@@ -356,88 +287,66 @@ function uploadPanel(list) {
       <button type="button" class="drop" data-act="pick" data-autofocus>${up.chosen ? `<b>${esc(U.fileName)}</b><span>${esc(U.fileSize)} · ${U.rows.length} rows</span><span class="link-btn" data-act="unpick">Choose a Different File</span>` : '<b>Drag and drop a CSV file here</b><span>or click to choose a file</span>'}</button>
     </div>
     <div class="panel-foot"><button type="button" class="btn btn-secondary" data-act="close-panel">Cancel</button><button type="button" class="btn btn-primary" data-act="upload" ${up.chosen ? '' : 'disabled'}>${ICON.upload(20)}Upload</button></div>`);
-  const rs = upResolved();
+  const limit = up.more ? 0 : REVIEW_PAGE;
   return panel('', `${panelHead(COPY.uploadCsv, `Adding to ${list.name} · from ${U.fileName}`)}
-    <div class="panel-top"><div class="file-row"><b style="font-weight:500">${esc(U.fileName)} · ${plural(U.rows.length, 'row')}</b><button type="button" class="link-btn" data-act="replace">Replace file</button></div>
-      <span class="detail">Fix or remove the rows below, then add them to ${esc(list.name)}.</span></div>
-    <div class="panel-body grey">${rs.length ? resultsD(rs, { fromFile: true, list, limit: DPAGE.review, more: up.more }) : '<div class="empty"><b>No rows left</b>Replace the file to start again.</div>'}</div>
-    ${resultsFootD(list, rs)}`);
+    <div class="panel-top"><div class="file-row"><b style="font-weight:500">${esc(U.fileName)} · ${plural(U.rows.length, 'row')}</b><button type="button" class="link-btn" data-act="replace">Replace File</button></div>
+      <span class="detail">${esc(COPY.uploadReviewHint)}</span></div>
+    <div class="panel-body grey sr-body">${up.rows.length ? `${rowsSum(up.rows, 'row')}${skuRows(up.rows, { limit })}
+      ${limit && up.rows.length > limit ? `<button type="button" class="link-btn ebr-more" data-act="review-more">Show ${up.rows.length - limit} More Rows</button>` : ''}`
+      : '<div class="empty"><b>No rows left</b>Replace the file to start again.</div>'}</div>
+    ${addFootD(list, up.rows)}`);
 }
-const upFind = k => up.rows.find(r => r.key === k);
-const upModel = {
-  qty: k => upFind(k).qty,
-  setQty: (k, n) => { upFind(k).qty = n; window.rerender(); },
-  toggle: k => { upFind(k).sel = !upFind(k).sel; window.rerender(); },
-  remove: k => { up.rows.splice(up.rows.indexOf(upFind(k)), 1); window.rerender(); }
-};
-function startBulk() { Object.assign(bulk, { text: '', qty: {}, picked: {}, mode: 'bulk', rows: blankRows(EBR_ROWS) }); openPanel('bulk'); }
+function startBulk() {
+  Object.assign(AP, { mode: apOrder()[0], text: '', rows: [], ebr: blankRows(EBR_ROWS) });
+  openPanel('bulk');
+  if (AP.mode === 'rows') setTimeout(() => { const f = $('#sr-s-0'); if (f) f.focus(); }, 40);
+}
 function startUpload() { up.step = 'choose'; up.chosen = false; up.more = false; openPanel('upload'); }
 
-/* Panel event routing for Bulk Add and Upload. Returns true when handled. */
+/* Panel event routing for Add Products and CSV File. Returns true when handled. */
 function addPanelsClick(t, list) {
   const a = t.dataset.act;
   if (ui.panel === 'bulk') {
-    if (a === 'ap-mode') { bulk.mode = t.dataset.mode; window.rerender(); const f = $(bulk.mode === 'rows' ? '#ebr-s-0' : '#bulk'); if (f) f.focus(); return true; }
-    if (bulk.mode === 'rows') return ebrClick(t, list);
-    if (rowClick(t, bulkModel)) return true;
-    if (a === 'clear') { bulk.text = ''; window.rerender(); $('#bulk').focus(); return true; }
-    if (a === 'all') { const rs = bulkRows().filter(r => !r.error && !product(r.sku).oos); const on = !rs.every(r => r.sel); rs.forEach(r => { bulk.picked[r.key] = on; }); window.rerender(); return true; }
-    if (a === 'to-list') { finishD(a, list, bulkRows()); return true; }
+    if (a === 'ap-mode') { AP.mode = t.dataset.mode; window.rerender(); const f = $(AP.mode === 'rows' ? '#sr-s-0' : '#bulk'); if (f) f.focus(); return true; }
+    if (apEd.click(t)) return true;
+    if (a === 'add-entries') { addEntries(); return true; }
+    if (a === 'clear' && t.dataset.for === 'bulk') { AP.text = ''; window.rerender(); $('#bulk').focus(); return true; }
+    if (a === 'ebr-more') { AP.ebr.push(...blankRows(10)); window.rerender(); $(`#sr-s-${AP.ebr.length - 10}`).focus(); return true; }
+    if (a === 'ebr-clear') { AP.ebr = blankRows(EBR_ROWS); window.rerender(); $('#sr-s-0').focus(); return true; }
+    if (a === 'to-list') { addRowsD(list, apRows()); return true; }
   }
   if (ui.panel === 'upload') {
     if (a === 'template') { toast(COPY.templateToast); return true; }
     if (a === 'unpick') { up.chosen = false; window.rerender(); return true; }
     if (a === 'pick') { up.chosen = true; window.rerender(); return true; }
     if (a === 'upload' && up.chosen) {
-      up.rows = DATA.upload.rows.map(([raw, q], i) => ({ key: 'r' + (i + 1), row: i + 1, raw, qty: q, sel: false }));
+      up.rows = DATA.upload.rows.map(([raw, q]) => ({ sku: raw.replace(/^USA-/, ''), qty: String(q) }));
+      up.rows.sort((x, y) => { const ex = rowCheck(x), ey = rowCheck(y); return (ey.skuErr || ey.qtyErr ? 1 : 0) - (ex.skuErr || ex.qtyErr ? 1 : 0); });
       up.step = 'review'; up.more = false; window.rerender(); return true;
     }
     if (a === 'replace') { up.step = 'choose'; up.chosen = false; window.rerender(); return true; }
     if (a === 'review-more') { up.more = true; window.rerender(); return true; }
     if (up.step === 'review') {
-      if (rowClick(t, upModel)) return true;
-      if (a === 'all') { const rs = upResolved().filter(r => !r.error && !product(r.sku).oos); const on = !rs.every(r => r.sel); rs.forEach(r => { upFind(r.key).sel = on; }); window.rerender(); return true; }
-      if (a === 'to-list') { finishD(a, list, upResolved()); return true; }
+      if (upEd.click(t)) return true;
+      if (a === 'to-list') { addRowsD(list, up.rows); return true; }
     }
   }
   return false;
 }
-let bulkTimer;
 function addPanelsInput(e) {
-  const eb = e.target.dataset && e.target.dataset.ebr;
-  if (eb) {
-    const r = bulk.rows[+e.target.dataset.i];
-    if (eb === 'qty') { const v = e.target.value.replace(/\D/g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; r.qty = v; }
-    else r.sku = e.target.value;
-    const ok = $('[data-act="ebr-add"]'); if (ok) ok.disabled = !ebrValid().length;
-    return true;
-  }
-  if (e.target.id === 'bulk') { const v = e.target.value; clearTimeout(bulkTimer); bulkTimer = setTimeout(() => { bulk.text = v; window.rerender(); }, 300); return true; }
+  if (e.target.id === 'bulk') { const had = !!AP.text; AP.text = e.target.value; if (had !== !!AP.text) window.rerender(); return true; }
+  if (ui.panel === 'bulk') return apEd.input(e);
+  if (ui.panel === 'upload') return upEd.input(e);
   return false;
 }
 function addPanelsChange(e) {
-  if (e.target.dataset && e.target.dataset.ebr === 'sku') { ebrCheck(+e.target.dataset.i); setTimeout(() => window.rerender(), 0); return true; } // after focus moves on, so Tab isn't lost
-  if (ui.panel === 'bulk') {
-    if (qtyInput(e, bulkModel)) return true;
-    const k = e.target.dataset.fix;
-    if (k) { const from = k.slice(4), to = e.target.value.trim(); bulk.text = bulk.text.split(/[\s,;]+/).filter(Boolean).map(t => t.toUpperCase() === from ? to : t).filter(Boolean).join(', '); window.rerender(); return true; }
-  }
-  if (ui.panel === 'upload' && up.step === 'review') {
-    if (qtyInput(e, upModel)) return true;
-    const k = e.target.dataset.fix;
-    if (k) { upFind(k).raw = e.target.value.trim(); window.rerender(); return true; }
-  }
+  if (ui.panel === 'bulk') return apEd.change(e);
+  if (ui.panel === 'upload') return upEd.change(e);
   return false;
 }
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
-  if (e.target.id === 'bulk') { clearTimeout(bulkTimer); bulk.text = e.target.value; window.rerender(); }
-  else if (e.target.dataset && e.target.dataset.ebr) { // Enter moves on like Tab: SKU > Qty > next row
-    e.preventDefault();
-    const i = +e.target.dataset.i, next = e.target.dataset.ebr === 'sku' ? `#ebr-q-${i}` : `#ebr-s-${i + 1}`;
-    const n = $(next); if (n) n.focus(); else e.target.blur();
-  }
-  else if (e.target.dataset && e.target.dataset.fix) e.target.blur();
+  if (e.key === 'Enter' && e.target.id === 'bulk') { e.preventDefault(); AP.text = e.target.value; addEntries(); return; }
+  if (ui.panel === 'bulk') apEd.key(e); else if (ui.panel === 'upload') upEd.key(e);
 });
 
 /* =========================================================
@@ -491,53 +400,77 @@ document.addEventListener('click', e => {
 
 
 /* =========================================================
-   V2-1 · My Lists hub
+   V2-1 · My Lists hub (two-column grid) and V2-1t (table view)
    ========================================================= */
 D.hub = () => {
-  const listRows = l => l.items.filter(i => !blocked(product(i.sku))).map(i => ({ sku: i.sku, qty: i.qty }));
-  const baRows = () => buyAgainProducts().filter(r => !S.ba.hidden[r.sku] && !blocked(product(r.sku))).map(r => ({ sku: r.sku, qty: S.ba.prodQty[r.sku] || r.lastQty }));
-  const cards = () => {
-    const ba = buyAgainProducts().filter(r => !S.ba.hidden[r.sku]).sort((a, b) => b.last.localeCompare(a.last));
-    const lists = S.lists.map(l => ({ id: l.id, href: dListUrl(l.id), name: l.name, isDefault: l.isDefault, meta: `Updated ${l.updated}`, count: l.items.length, skus: [...l.items].sort((a, b) => b.added - a.added).map(i => i.sku), rows: () => listRows(l) }));
-    const baCard = { id: 'buy-again', href: 'desktop-buy-again.html', name: COPY.buyAgainTitle, isDefault: true, meta: `Last order ${fmtDay(DATA.orders.map(o => o.date).sort().pop())}`, count: ba.length, skus: ba.map(r => r.sku), rows: baRows };
-    const defaults = lists.filter(c => c.isDefault), mine = lists.filter(c => !c.isDefault);
-    return [...defaults, baCard, ...mine];
-  };
+  const HUB_PAGE = 12;
+  const st = { q: params.get('q') || '', sort: params.get('sort') || 'recent', view: params.get('view') === 'table' ? 'table' : 'list', pages: Math.max(1, parseInt(params.get('pages'), 10) || 1) };
+  const sync = () => history.replaceState(null, '', withParams('desktop.html', { q: st.q, sort: st.sort === 'recent' ? null : st.sort, view: st.view === 'table' ? 'table' : null, pages: st.pages > 1 ? st.pages : null, panel: ui.panel }));
+  const href = e => e.id === 'buy-again' ? 'desktop-buy-again.html' : dListUrl(e.id);
+  const pinCtl = e => e.kind === 'default'
+    ? `<span class="pin-btn is-fixed" title="Always pinned">${ICON.pinOn(20)}<span class="sr-only">Pinned</span></span>`
+    : `<button type="button" class="pin-btn" data-act="pin" data-id="${esc(e.id)}" aria-pressed="${e.pinned}" aria-label="${e.pinned ? 'Unpin' : 'Pin'} ${esc(e.name)}">${e.pinned ? ICON.pinOn(20) : ICON.pin(20)}</button>`;
+  const addAll = e => `<button type="button" class="btn btn-secondary btn-sm add-all" data-act="add-all" data-id="${esc(e.id)}" ${e.rows().length ? '' : 'disabled'}>Add All to Bag</button>`;
+  const card = e => `<div class="list-card${e.pinned ? ' is-pinned' : ''}" data-href="${esc(href(e))}">
+      <div class="lc-top"><div class="name-row">${listIcon(e.id, 22)}<a href="${esc(href(e))}">${esc(e.name)}</a></div>
+        <span class="lc-count">${plural(e.count, 'item')}</span>${pinCtl(e)}<span class="lc-chev">${ICON.right(20)}</span></div>
+      <div class="updated">${esc(e.meta)}</div>
+      <div class="lc-bottom"><div class="thumbs">${e.skus.slice(0, 5).map(s => thumb(product(s), 56)).join('') || '<span class="detail">No items yet</span>'}${e.skus.length > 5 ? `<span class="thumb thumb-56 thumb-more">+${e.skus.length - 5}</span>` : ''}</div>
+        ${addAll(e)}</div>
+    </div>`;
+  const sortTh = (key, label) => `<button type="button" class="th-sort" data-act="th-sort" data-sort="${key}" aria-pressed="${st.sort === key}">${label}${ICON.down(14)}</button>`;
+  const table = es => `<div class="table-wrap"><table class="items-table lists-table">
+      <thead><tr><th>List</th><th><span class="sr-only">Pinned</span></th><th>Type</th><th class="c-num">${sortTh('items', 'Items')}</th><th>${sortTh('updated', 'Last Updated')}</th><th></th><th></th></tr></thead>
+      <tbody>${es.map(e => `<tr data-href="${esc(href(e))}">
+        <td class="c-name"><span class="name-row">${listIcon(e.id, 22)}<a href="${esc(href(e))}">${esc(e.name)}</a></span></td>
+        <td class="c-pin">${pinCtl(e)}</td>
+        <td>${esc(e.pinned ? COPY.listKinds.default : COPY.listKinds[e.kind])}</td>
+        <td class="c-num">${e.count}</td>
+        <td>${esc(e.updated)}</td>
+        <td class="c-act">${addAll(e)}</td>
+        <td class="c-chev"><a href="${esc(href(e))}" aria-label="Open ${esc(e.name)}">${ICON.right(20)}</a></td>
+      </tr>`).join('')}</tbody></table></div>`;
   window.rerender = () => {
-    const cs = cards();
+    const all = hubOrder(st), shown = all.slice(0, st.pages * HUB_PAGE);
     const main = `<nav class="crumb" aria-label="Breadcrumb"><a href="desktop.html">Home</a> / My Lists</nav>
       <div class="head-row"><div class="titles"><h1>${esc(COPY.hubTitle)}</h1><p class="sub">${esc(COPY.hubSubtitle)}</p></div>
         <button type="button" class="btn btn-primary" data-act="create">${ICON.plus(20)}Create New List</button></div>
       <hr class="rule">
-      <div class="lists">${cs.map(c => `<div class="list-card" data-href="${esc(c.href)}">
-        <div><div class="name-row">${listIcon(c.id, 22)}<a href="${esc(c.href)}">${esc(c.name)}</a></div><div class="updated">${esc(c.meta)}</div></div>
-        <div class="right">${plural(c.count, 'item')}${ICON.right(20)}</div>
-        <div class="thumbs">${c.skus.slice(0, 5).map(s => thumb(product(s), 56)).join('') || '<span class="detail">No items yet</span>'}${c.skus.length > 5 ? `<span class="thumb thumb-56 thumb-more">+${c.skus.length - 5}</span>` : ''}</div>
-        <button type="button" class="btn btn-secondary btn-sm add-all" data-act="add-all" data-id="${esc(c.id)}" ${c.rows().length ? '' : 'disabled'}>Add All to Bag</button>
-      </div>`).join('')}</div>`;
-    const bar = '';
+      <div class="tools"><div class="search">${field({ id: 'search', label: COPY.hubSearchLabel, placeholder: COPY.hubSearchLabel, value: st.q, clear: true })}</div><span class="grow"></span>
+        <div class="sort">${sortSelect('sort', COPY.hubSorts, st.sort)}</div>${viewToggle(st.view)}</div>
+      ${!all.length ? `<div class="empty"><b>No lists match "${esc(st.q.trim())}"</b>Try a different name.</div>`
+        : st.view === 'table' ? table(shown) : `<div class="lists grid2">${shown.map(card).join('')}</div>`}
+      ${loadMore(shown.length, all.length, 'Lists', 'load-more', HUB_PAGE)}`;
     const overlay = ui.panel === 'create' ? nameModal('Create a list', 'Create list') : '';
-    mount(shell(main, { bar, overlay, mobileHref: 'hub.html' }));
+    mount(shell(main, { overlay, mobileHref: 'hub.html' }));
+    sync();
   };
   rerender();
   appEl().onclick = e => {
     const t = e.target.closest('[data-act]');
-    const card = e.target.closest('.list-card');
-    if (!t) { if (card && !ui.panel) location.href = card.dataset.href; return; }
+    const card = e.target.closest('.list-card, .lists-table tr[data-href]');
+    if (!t) { if (card && !ui.panel && !e.target.closest('a')) location.href = card.dataset.href; return; }
     const a = t.dataset.act;
     if (a === 'close-panel') closePanel();
     if (a === 'add-all') {
-      const c = cards().find(x => x.id === t.dataset.id);
+      const c = hubEntries().find(x => x.id === t.dataset.id);
       const n = addToBag(c.rows()); rerender();
       toast(`${plural(n, 'item')} from ${c.name} added to your bag`, viewBag);
     }
+    if (a === 'pin') { const on = togglePin(t.dataset.id), l = getList(t.dataset.id); rerender(); toast(on ? `${l.name} pinned to the top` : `${l.name} unpinned`); }
+    if (a === 'view') { st.view = t.dataset.view; rerender(); }
+    if (a === 'th-sort') { st.sort = t.dataset.sort; st.pages = 1; rerender(); }
+    if (a === 'load-more') { st.pages++; rerender(); }
+    if (a === 'clear' && t.dataset.for === 'search') { st.q = ''; st.pages = 1; rerender(); $('#search').focus(); }
     if (a === 'create') { nameDlg.value = ''; nameDlg.error = ''; nameDlg.selfId = null; openPanel('create'); }
     if (a === 'name-ok') nameSave(null, v => {
       const id = `${slug(v)}-${Date.now().toString(36).slice(-4)}`;
-      S.lists.push({ id, name: v, isDefault: false, updated: 'Today', items: [] }); commit();
+      S.lists.push({ id, name: v, isDefault: false, kind: 'list', created: Date.now(), updated: 'Today', items: [] }); commit();
       setFlash({ msg: `${v} created` }); location.href = dListUrl(id); // creates the list and opens it
     });
   };
+  appEl().oninput = e => { if (e.target.id === 'search') { st.q = e.target.value; st.pages = 1; rerender(); } };
+  appEl().onchange = e => { if (e.target.id === 'sort') { st.sort = e.target.value; st.pages = 1; rerender(); } };
   appEl().onkeydown = e => { if (e.target.id === 'name' && e.key === 'Enter') $('[data-act="name-ok"]').click(); };
 };
 
@@ -572,7 +505,7 @@ D.list = () => {
   const visible = () => l.items.filter(i => { const p = product(i.sku); return matches(p, st.q) && passesFilters(p, st.filters); }).sort(sorters[st.sort] || sorters.recent);
   /* Selected rows can be deleted; only rows that can be bought go to the bag */
   const selected = () => visible().filter(i => i.sel);
-  const bagRows = () => selected().filter(i => !blocked(product(i.sku)));
+  const bagRows = () => selected().filter(i => canBuy(product(i.sku), i.qty));
   const find = k => l.items.find(i => i.sku === k);
 
   window.rerender = () => {
@@ -585,19 +518,18 @@ D.list = () => {
     const others = S.lists.filter(x => x.id !== l.id);
     const listMenu = l.isDefault ? '' : menu('list', 'List actions', [{ label: 'Rename List', act: 'rename' }, '-', { label: 'Delete List', act: 'delete', danger: true }]);
     const body = !l.items.length
-      ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use Add Products or upload a CSV file to add items.</div>`
+      ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use Add Products or CSV File to add items.</div>`
       : !rows.length ? noMatchD(l, st.q)
       : `${st.view === 'table'
           ? itemTable(shown.map(i => ({ key: i.sku, sku: i.sku, qty: i.qty, sel: i.sel })), { trash: true, selectBlocked: true })
-          : `<div class="rows">${shown.map(i => itemRow(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true, selectBlocked: true })).join('')}</div>`}
+          : `<div class="rows grid2">${shown.map(i => itemRow(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true, selectBlocked: true })).join('')}</div>`}
          ${loadMore(shown.length, rows.length, 'Items', 'more')}`;
     const main = `<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
       <div class="head-row"><div class="titles"><div class="title-line">${listIcon(l.id, 32)}<h1>${esc(l.name)}</h1>${listMenu}</div>
         <p class="meta">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p></div>
         <div class="head-actions"><button type="button" class="btn btn-secondary" data-act="upload">${ICON.upload(20)}${esc(COPY.uploadCsv)}</button><button type="button" class="btn btn-secondary" data-act="bulk">${ICON.plus(20)}${esc(COPY.addProducts)}</button></div></div>
       ${l.items.length ? `<div class="tools"><div class="search">${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true })}</div><span class="grow"></span>
-        <div class="sort">${sortSelect('sort', COPY.listSorts, st.sort)}</div>${filterBtn(filterCount(st.filters))}${viewToggle(st.view)}</div>` : ''}
-      ${chipsD(st.filters)}
+        <div class="sort">${sortSelect('sort', COPY.listSorts, st.sort)}</div>${viewToggle(st.view)}</div>` : ''}
       ${l.items.length && rows.length ? `<div class="toolbar">${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
         <span>Select All (${rows.length})</span><span class="n">${sel.length} selected</span><button type="button" class="trash" data-act="remove-sel" aria-label="Remove selected items" ${sel.length ? '' : 'disabled'}>${ICON.trash()}</button></div>` : ''}
       ${body}`;
@@ -679,7 +611,7 @@ D.list = () => {
     if (e.target.id === 'sort') { st.sort = e.target.value; rerender(); }
   };
   const p = params.get('panel');
-  if (p === 'filter') startFilter(st.filters); else if (p === 'bulk') startBulk(); else if (p === 'upload') startUpload();
+  if (p === 'bulk') startBulk(); else if (p === 'upload') startUpload();
   else if ((p === 'move' || p === 'copy') && selected().length) openPanel(p);
   else if (p === 'rename' && !l.isDefault) { nameDlg.value = l.name; nameDlg.error = ''; nameDlg.selfId = l.id; openPanel('rename'); }
   else if (p === 'delete' && !l.isDefault) openPanel('delete');
@@ -765,7 +697,7 @@ D['buy-again'] = () => {
     const list = !rows.length ? `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`
       : st.layout === 'table'
         ? itemTable(shown.map(r => ({ key: r.sku, sku: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], last: r.last })), { last: true })
-        : `<div class="rows">${shown.map(r => itemRow(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], extra: `Last bought ${fmtDay(r.last)} · Bought ${plural(r.times, 'time')}` })).join('')}</div>`;
+        : `<div class="rows grid2">${shown.map(r => itemRow(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], extra: `Last bought ${fmtDay(r.last)} · Bought ${plural(r.times, 'time')}` })).join('')}</div>`;
     return `<div class="toolbar">${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
         <span>Select All (${rows.length})</span><span class="n">${sel.length} selected</span></div>
       ${list}${loadMore(shown.length, rows.length, 'Products', 'load-more', DPAGE.products)}`;
@@ -778,8 +710,7 @@ D['buy-again'] = () => {
       <div class="head-row"><div class="titles"><div class="title-line">${listIcon('buy-again', 32)}<h1>${esc(COPY.buyAgainTitle)}</h1></div><p class="sub">${esc(view === 'orders' ? COPY.ordersSubtitle : COPY.productsSubtitle)}</p></div>
         <div class="segmented" role="group" aria-label="Buy Again view"><button type="button" data-act="ba-view" data-view="orders" aria-pressed="${view === 'orders'}">${esc(COPY.orderHistory)}</button><button type="button" data-act="ba-view" data-view="products" aria-pressed="${view === 'products'}">Products</button></div></div>
       <div class="tools"><div class="search">${field({ id: 'search', label: view === 'orders' ? COPY.ordersSearchLabel : COPY.productsSearchLabel, placeholder: view === 'orders' ? COPY.ordersSearchPlaceholder : COPY.productsSearchPlaceholder, value: st.q, clear: true })}</div><span class="grow"></span>
-        <div class="sort">${sortSelect('sort', view === 'orders' ? COPY.orderSorts : COPY.productSorts, st.sort)}</div>${filterBtn(filterCount(st.filters))}${view === 'products' ? viewToggle(st.layout) : ''}</div>
-      ${chipsD(st.filters)}
+        <div class="sort">${sortSelect('sort', view === 'orders' ? COPY.orderSorts : COPY.productSorts, st.sort)}</div>${view === 'products' ? viewToggle(st.layout) : ''}</div>
       ${view === 'orders' ? ordersHtml() : productsHtml()}`;
     const bar = `<span class="note">${view === 'orders' ? 'Selecting an order selects all its items. Quantities start at what you ordered last time.' : 'Quantities start at what you bought last time.'}</span>
       <button type="button" class="btn btn-primary" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
@@ -845,7 +776,6 @@ D['buy-again'] = () => {
     if (!ui.panel && qtyInput(e, model)) return;
     if (e.target.id === 'sort') { st.sort = e.target.value; st.pages = 1; rerender(); }
   };
-  if (params.get('panel') === 'filter') startFilter(st.filters);
 };
 
 /* ---------- Boot ---------- */

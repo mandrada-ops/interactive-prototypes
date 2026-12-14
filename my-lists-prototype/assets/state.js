@@ -1,6 +1,6 @@
 /* State: persisted in localStorage so it carries across pages and survives refresh.
    Falls back to memory when storage is blocked (some browsers on file://). */
-const STORE_KEY = 'mylists-proto-v3'; // bumped when seed data changes so browsers drop stale state
+const STORE_KEY = 'mylists-proto-v4'; // bumped when seed data changes so browsers drop stale state
 const FLASH_KEY = 'mylists-proto-flash';
 const APPLY_KEY = 'mylists-proto-apply-filters';
 let memoryState = null;
@@ -8,8 +8,10 @@ let memoryState = null;
 function seedState() {
   return {
     bag: DATA.bagCount,
-    lists: DATA.lists.map(l => ({
-      id: l.id, name: l.name, isDefault: !!l.isDefault, updated: l.updated || 'Today',
+    pins: {},              // customer lists pinned to the top of My Lists
+    segment: 'cosmoprof',  // 'portal' customers open Add Products on Enter by Row (desktop)
+    lists: DATA.lists.map((l, n) => ({
+      id: l.id, name: l.name, isDefault: !!l.isDefault, kind: l.isDefault ? 'default' : (l.kind || 'list'), created: DATA.lists.length - n, updated: l.updated || 'Today',
       items: l.items.map(([sku, qty, sel], i) => ({ sku, qty, sel: !!sel, added: l.items.length - i }))
     })),
     // Buy Again selections and quantities. Orders view keys are "orderId|sku".
@@ -47,6 +49,8 @@ function resetState() {
 
 let S = loadState();
 if (!S.ba.hidden) S.ba.hidden = {}; // products hidden from Buy Again with its trash
+if (!S.pins) S.pins = {};
+if (!S.segment) S.segment = 'cosmoprof';
 const commit = () => saveState(S);
 
 /* Nothing starts selected: a fresh visit or reload clears every checkbox (list items, Buy Again
@@ -167,3 +171,37 @@ function buyAgainProducts() {
 }
 const orderTotal = o => o.items.reduce((a, [sku, q]) => a + product(sku).price * q, 0);
 const orderQty = (oid, sku, fallback) => S.ba.orderQty[`${oid}|${sku}`] || fallback;
+
+/* Stock on hand and what can go to the bag */
+const overStock = (p, qty) => p.stock != null && qty > p.stock ? COPY.overStock.replace('{n}', p.stock) : '';
+const canBuy = (p, qty) => !(p.oos || p.pab) && !overStock(p, qty);
+
+/* My Lists hub (V2-1, V2-1t, M-1): Quick Order, Favorites and Buy Again are always pinned on top,
+   then any list the customer pinned, then everything else in the chosen sort. */
+const updKey = s => s === 'Today' ? 9e15 : Date.parse(`${s} 2026`) || 0;
+function hubEntries() {
+  const ba = buyAgainProducts().filter(r => !S.ba.hidden[r.sku]).sort((a, b) => b.last.localeCompare(a.last));
+  const lastOrder = DATA.orders.map(o => o.date).sort().pop();
+  const fromList = l => ({ id: l.id, name: l.name, kind: l.kind || (l.isDefault ? 'default' : 'list'), list: l,
+    pinned: l.isDefault || !!S.pins[l.id], count: l.items.length, created: l.created || 0,
+    meta: `Updated ${l.updated}`, updated: l.updated, upd: updKey(l.updated),
+    skus: [...l.items].sort((a, b) => b.added - a.added).map(i => i.sku),
+    rows: () => l.items.filter(i => canBuy(product(i.sku), i.qty)).map(i => ({ sku: i.sku, qty: i.qty })) });
+  const defaults = S.lists.filter(l => l.isDefault).map(fromList);
+  const baEntry = { id: 'buy-again', name: COPY.buyAgainTitle, kind: 'default', pinned: true, count: ba.length, created: 0,
+    meta: `Last order ${fmtDay(lastOrder)}`, updated: fmtDay(lastOrder), upd: Date.parse(lastOrder),
+    skus: ba.map(r => r.sku), rows: () => ba.map(r => ({ sku: r.sku, qty: S.ba.prodQty[r.sku] || r.lastQty })).filter(r => canBuy(product(r.sku), r.qty)) };
+  return [...defaults, baEntry, ...S.lists.filter(l => !l.isDefault).map(fromList)];
+}
+function hubOrder({ q = '', sort = 'recent' } = {}) {
+  const t = q.trim().toLowerCase();
+  const all = hubEntries().filter(e => !t || e.name.toLowerCase().includes(t));
+  const by = {
+    recent: (a, b) => b.created - a.created,
+    updated: (a, b) => b.upd - a.upd,
+    name: (a, b) => a.name.localeCompare(b.name),
+    items: (a, b) => b.count - a.count
+  }[sort] || ((a, b) => b.created - a.created);
+  return [...all.filter(e => e.kind === 'default'), ...all.filter(e => e.kind !== 'default' && e.pinned).sort(by), ...all.filter(e => !e.pinned).sort(by)];
+}
+function togglePin(id) { S.pins[id] = !S.pins[id]; if (!S.pins[id]) delete S.pins[id]; commit(); return !!S.pins[id]; }

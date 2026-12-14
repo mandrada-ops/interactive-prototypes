@@ -75,14 +75,36 @@ const DATA = {
       ['USA-777104',1,false],['USA-031483',1,false]
     ]},
     { id:'monthly-stock', name:'Monthly Stock', isDefault:false, updated:'Nov 3', items:[
-      ['USA-486160',6,false],['USA-049301',3,false],['USA-819886',2,false],['USA-039129',1,false],
+      ['USA-486160',6,false],['USA-049301',30,false],['USA-819886',2,false],['USA-039129',1,false],
       ['USA-486113',4,false],['USA-045020',2,false],['USA-486950',1,false],['USA-338313',1,false],
       ['USA-819881',2,false],['USA-015601',3,false],['USA-819900',1,false]
     ]},
     { id:'weekly-color-bar', name:'Weekly Color Bar', isDefault:false, updated:'Nov 24', items:[
       ['USA-486113',4,false],['USA-486146',4,false],['USA-819881',2,false],
       ['USA-040161',2,false],['USA-820110',1,false]
-    ]}
+    ]},
+    /* More customer lists and auto-saved cart lists (Figma V2-1: 12 shown, then Load More) */
+    ...[
+      ['retail-shelf','Retail Shelf','list','Nov 24',['USA-039129','USA-015601','USA-049301','USA-777104','USA-486160','USA-210500','USA-210510','USA-305020','USA-305110','USA-639202','USA-639210','USA-045020','USA-045030','USA-777200','USA-639300']],
+      ['back-bar','Back Bar','list','Nov 20',['USA-039129','USA-015601','USA-049301','USA-486160','USA-045003','USA-486950','USA-819900','USA-820110','USA-040190']],
+      ['holiday-promo','Holiday Promo','list','Nov 18',['USA-039129','USA-015601','USA-049301','USA-486160','USA-045003','USA-777104','USA-777106','USA-777110','USA-210620','USA-305020','USA-045006','USA-639300','USA-338400','USA-049310']],
+      ['nail-station','Nail Station','list','Nov 12',['USA-039129','USA-015601','USA-049301','USA-486160','USA-045003','USA-031483','USA-639300']],
+      ['cart-midtown-dec-2','Cart · Midtown · Dec 2','cart','Dec 2',['USA-039129','USA-015601','USA-049301','USA-486160','USA-045003','USA-819886','USA-819881','USA-040161','USA-040170','USA-486900','USA-820110']],
+      ['cart-buckhead-nov-28','Cart · Buckhead · Nov 28','cart','Nov 28',['USA-039129','USA-015601','USA-049301','USA-486160','USA-045003','USA-338313']],
+      ['barber-supplies','Barber Supplies','list','Nov 5',['USA-039129','USA-015601','USA-049301','USA-486160','USA-045003','USA-031483','USA-501020','USA-210620','USA-305020','USA-639300']],
+      ['blonding-bar','Blonding Bar','list','Nov 1',['USA-820110','USA-486900','USA-819881','USA-040170','USA-819900','USA-045003']],
+      ['texture-services','Texture Services','list','Oct 29',['USA-338313','USA-338400','USA-045006','USA-639300','USA-305020']],
+      ['spa-day','Spa Day Basics','list','Oct 24',['USA-777104','USA-777106','USA-777110','USA-777200','USA-049310','USA-045003','USA-210500']],
+      ['cart-midtown-oct-20','Cart · Midtown · Oct 20','cart','Oct 20',['USA-486160','USA-486113','USA-819886','USA-049301']],
+      ['stylist-kit','Stylist Kit Refill','list','Oct 15',['USA-031483','USA-501020','USA-210620','USA-639300','USA-305020','USA-045006','USA-049301','USA-049302']],
+      ['mens-grooming','Men\'s Grooming','list','Oct 9',['USA-039129','USA-031483','USA-210500','USA-305110','USA-639210']],
+      ['summer-promo','Summer Promo','list','Sep 30',['USA-777110','USA-777200','USA-639202','USA-639210','USA-305110','USA-210510','USA-045030','USA-049302','USA-338313']],
+      ['cart-buckhead-sep-22','Cart · Buckhead · Sep 22','cart','Sep 22',['USA-040161','USA-040170','USA-040190']],
+      ['color-correction','Color Correction','list','Sep 15',['USA-486900','USA-040161','USA-819843','USA-820110','USA-819900','USA-486950']],
+      ['new-hire-kit','New Hire Kit','list','Sep 2',['USA-031483','USA-501020','USA-501300','USA-210620','USA-049301','USA-049302']],
+      ['clearance-picks','Clearance Picks','list','Aug 27',['USA-639202','USA-777110','USA-305110','USA-210510']],
+      ['curl-bar','Curl Bar','list','Aug 18',['USA-338313','USA-338400','USA-639210','USA-045030','USA-305020','USA-049310','USA-777200']]
+    ].map(([id, name, kind, updated, skus]) => ({ id, name, kind, isDefault:false, updated, items: skus.map((s, i) => [s, 1 + (i % 3), false]) }))
   ],
 
   /* Buy Again · past orders, newest first. Item tuple: [sku, qty last ordered].
@@ -110,7 +132,7 @@ const DATA = {
     rows: [
       ['USA-486160',5],['USA-486113',3],['USA-486146',1],['USA-486170',2],['USA-049301',1],['USA-049302',1],
       ['USA-4860',2],
-      ['USA-819886',6],['USA-819881',1],['USA-045020',2],['USA-045030',1],
+      ['USA-819886',30],['USA-819881',1],['USA-045020',2],['USA-045030',1],
       ['USA-549301',3],
       ['USA-338313',3],['USA-015601',2],['USA-777104',6],['USA-777106',2],['USA-820110',2]
     ]
@@ -169,7 +191,7 @@ const COPY = {
   wordmark: 'BEAUTY PRO',
   userName: 'Jenny',
   addProducts: 'Add Products',
-  uploadCsv: 'Upload a CSV File',
+  uploadCsv: 'CSV File',
   orderHistory: 'Order History',
   hubTitle: 'My Lists',
   hubSubtitle: 'Reorder fast from your lists, your past purchases or a file.',
@@ -192,6 +214,11 @@ const COPY = {
   nameHelp: 'Up to 40 characters.',
   nameTaken: 'You already have a list named "{name}". Try a different name.',
   enterByRowHint: 'Enter one SKU or UPC per row.',
+  overStock: 'Units requested exceed stock on hand ({n} available).',
+  hubSearchLabel: 'Search your lists',
+  hubSorts: [['recent','Recently added'],['updated','Recently updated'],['name','Name A to Z'],['items','Most items']],
+  listKinds: { default: 'Pinned', list: 'Your list', cart: 'Auto-saved' },
+  uploadReviewHint: 'Fix or remove the rows below, then add them to your list.',
   bagOutOfScope: 'Bag is out of scope for this prototype',
   notDesignedYet: 'Not designed yet',
   listSorts: [['recent','Recently added'],['name','Name A to Z'],['brand','Brand A to Z'],['price-asc','Price low to high'],['price-desc','Price high to low']],
@@ -210,3 +237,10 @@ const COPY = {
    sheets never show it. On list pages the row gets the tan "Brand not available" warning, never red. */
 DATA.pab = ['USA-045020'];
 DATA.pab.forEach(sku => { if (DATA.catalog[sku]) DATA.catalog[sku].pab = true; });
+
+/* Discount pricing (TO-DO 13): sale price in red with the base price struck through */
+DATA.sale = { 'USA-819886': 14.99, 'USA-338313': 27.75 };
+Object.entries(DATA.sale).forEach(([sku, was]) => { if (DATA.catalog[sku]) DATA.catalog[sku].was = was; });
+/* Stock on hand: asking for more shows "Units requested exceed stock on hand (N available)." */
+DATA.stock = { 'USA-049301': 12, 'USA-819886': 12 };
+Object.entries(DATA.stock).forEach(([sku, n]) => { if (DATA.catalog[sku]) DATA.catalog[sku].stock = n; });
