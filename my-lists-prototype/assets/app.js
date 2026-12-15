@@ -139,8 +139,9 @@ PAGES.list = () => {
     const total = toBag.reduce((a, i) => a + product(i.sku).price * i.qty, 0);
     const limit = DATA.pageSize.list;
     const shown = st.more ? rows : rows.slice(0, limit);
+    const fav = l.id === 'favorites'; // filled from the hearts: no list actions (M-3)
     const body = !l.items.length
-      ? emptyBox(COPY.emptyListTitle, COPY.emptyListBodyMobile, addButtons())
+      ? emptyBox(COPY.emptyListTitle, fav ? COPY.emptyFavoritesBody : COPY.emptyListBodyMobile, fav ? '' : addButtons())
       : !rows.length
         ? noMatch(l, st.q)
         : `<div class="items">${shown.map(i => itemCard(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true, selectBlocked: true })).join('')}</div>
@@ -149,7 +150,7 @@ PAGES.list = () => {
       <main class="content">
         ${backLink()}
         <div class="title-row">${listIcon(l.id, 32)}<h1>${esc(l.name)}</h1><span class="grow"></span>
-          <button type="button" class="dots" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.pencil(24)}</button></div>
+          ${fav ? '' : `<button type="button" class="dots" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.pencil(24)}</button>`}</div>
         <p class="meta-line">${esc(listMeta(l))}</p>
         ${l.items.length ? `${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
         <div class="tools-row">${sortSelect('sort', COPY.listSorts, st.sort)}</div>` : ''}
@@ -211,7 +212,7 @@ PAGES.list = () => {
   /* Deep link: list.html?id=...&sheet=list-actions|rename|delete */
   const sk = params.get('sheet');
   if (sk) {
-    if (sk === 'list-actions') bsOpen('list-actions', { list: l });
+    if (sk === 'list-actions' && l.id !== 'favorites') bsOpen('list-actions', { list: l });
     else if (!l.isDefault && (sk === 'rename' || sk === 'delete')) bsOpen(sk, { list: l, value: l.name });
   }
 };

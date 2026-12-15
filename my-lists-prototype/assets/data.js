@@ -244,6 +244,7 @@ const COPY = {
   emptyHubBodyMobile: 'Group the products you reorder most, like a weekly color bar.',
   emptyListTitle: 'This list is empty',
   emptyListBody: 'Add products by product name, SKU or UPC, or upload a CSV file with up to 200 lines.',
+  emptyFavoritesBody: 'Select the heart on any product to save it here.',
   emptyListBodyMobile: 'Add products by product name, SKU or UPC, or upload a CSV file.',
   emptySearchTitle: 'No lists match "{q}"',
   emptySearchBody: 'Check the spelling, or search by another list name.',

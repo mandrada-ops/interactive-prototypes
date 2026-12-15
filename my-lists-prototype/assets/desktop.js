@@ -8,12 +8,33 @@ const appEl = () => $('#app');
 const DPAGE = { list: 10, table: 10, orders: 4, orderItems: 4, products: 10, review: 5 };
 const dListUrl = id => `desktop-list.html?id=${encodeURIComponent(id)}`;
 
+/* ---------- Tablet (Figma T-1 to T-5, 834 wide) ----------
+   Same pages as desktop. Windows under 1024px get the tablet layout; on a wider screen the Tablet
+   button (or ?device=tablet) shows it in an 834 x 1194 frame. Table view is desktop only. */
+const DEVICE_KEY = 'mylists-device';
+let device = null;
+try { device = sessionStorage.getItem(DEVICE_KEY); } catch (e) {}
+if (['tablet', 'desktop'].includes(params.get('device'))) device = params.get('device');
+const isTablet = () => device === 'tablet' || (device !== 'desktop' && window.innerWidth < 1024);
+function applyDevice() {
+  try { if (device) sessionStorage.setItem(DEVICE_KEY, device); } catch (e) {}
+  const c = document.documentElement.classList;
+  c.toggle('tablet', isTablet());
+  c.toggle('tab-frame', isTablet() && window.innerWidth > 1023);
+}
+applyDevice();
+window.addEventListener('resize', () => { const was = isTablet.last; applyDevice(); isTablet.last = isTablet(); if (was !== isTablet.last && window.rerender) window.rerender(); });
+isTablet.last = isTablet();
+/* Black Label Breadcrumb: a chevron after every level */
+const crumbT = (...levels) => `<nav class="crumb crumb-t" aria-label="Breadcrumb">${levels.map(([label, href]) => `<span>${href ? `<a href="${esc(href)}">${esc(label)}</a>` : esc(label)}${ICON.right(14)}</span>`).join('')}</nav>`;
+
 /* ---------- Shell ---------- */
 const CATS = ['Hair Color', 'Hair Care', 'Tools & Appliances', 'Salon Essentials', 'Skin & Body', 'Nails', 'Barber', 'Last Chance', 'Brands'];
 function shell(main, { bar = '', overlay = '', mobileHref = 'hub.html' } = {}) {
   const pin = svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 22, 'stroke-width="1.6"');
   const truck = svg('<path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>', 22, 'stroke-width="1.6"');
   return `<header class="d-header"><div class="wrap">
+      <button type="button" class="t-burger" data-act="oos" aria-label="Menu">${ICON.menu(32)}</button>
       <a class="d-wordmark" href="desktop.html">${esc(COPY.wordmark)}</a>
       <span class="d-gap" aria-hidden="true"></span>
       <span class="d-loc">${pin}<span><small>Your Store:</small><button type="button" data-act="oos">1125 Catalina Dr</button></span></span>
@@ -25,12 +46,14 @@ function shell(main, { bar = '', overlay = '', mobileHref = 'hub.html' } = {}) {
         <button type="button" data-act="bag">${ICON.bag(S.bag, 28)}<span>Cart</span></button>
       </nav>
     </div></header>
+    <div class="t-loc"><span>Your Store: <button type="button" data-act="oos">1125 Catalina Dr</button></span><i aria-hidden="true"></i>
+      <span>${truck} Ship To: <button type="button" data-act="oos">450 Market St</button></span></div>
     <div class="d-cats"><div class="wrap">${CATS.map(c => `<button type="button" data-act="oos">${esc(c)}</button>`).join('')}</div></div>
     <main class="d-main"><div class="wrap">${main}</div></main>
     ${bar ? `<div class="d-bar"><div class="wrap">${bar}</div></div>` : ''}
     <footer class="d-footer"><div class="wrap">
       <span>Clickable wireframe · sample products and prices</span>
-      <span class="view-switch" role="group" aria-label="Prototype view"><a href="${esc(mobileHref)}">Mobile</a><span class="on" aria-current="page">Desktop</span></span>
+      <span class="view-switch" role="group" aria-label="Prototype view"><a href="${esc(mobileHref)}">Mobile</a>${['tablet', 'desktop'].map(d => `<button type="button" data-act="device" data-device="${d}" ${(d === 'tablet') === isTablet() ? 'class="on" aria-pressed="true"' : 'aria-pressed="false"'}>${d === 'tablet' ? 'Tablet' : 'Desktop'}</button>`).join('')}</span>
       <button type="button" data-act="sample-lists">${hasOwnLists() ? 'Preview with no lists' : 'Restore sample lists'}</button>
       <button type="button" data-act="reset">Reset prototype</button>
     </div></footer>
@@ -45,6 +68,7 @@ document.addEventListener('click', e => {
   if (a === 'bag') toast(COPY.bagOutOfScope);
   if (a === 'oos') toast('Not part of this prototype');
   if (a === 'notify') toast("We'll email you when it's back in stock");
+  if (a === 'device') { device = t.dataset.device; applyDevice(); isTablet.last = isTablet(); window.rerender(); $('#app').scrollTop = 0; window.scrollTo(0, 0); }
   if (a === 'reset') { resetState(); location.reload(); }
   if (a === 'sample-lists') { setSampleLists(!hasOwnLists()); location.href = 'desktop.html'; }
 });
@@ -368,12 +392,13 @@ D.hub = () => {
   const sync = () => history.replaceState(null, '', withParams('desktop.html', { q: st.q, sort: st.sort === 'recent' ? null : st.sort, view: st.view === 'table' ? 'table' : null, pages: st.pages > 1 ? st.pages : null, panel: ui.panel }));
   const href = e => e.id === 'buy-again' ? 'desktop-buy-again.html' : dListUrl(e.id);
   const addAll = e => `<button type="button" class="btn btn-secondary btn-sm add-all" data-act="add-all" data-id="${esc(e.id)}" ${e.rows().length ? '' : 'disabled'}>Add All to Bag</button>`;
+  const nThumbs = () => isTablet() ? 4 : 5;
   const card = e => `<div class="list-card${e.pinned ? ' is-pinned' : ''}" data-href="${esc(href(e))}">
       <div class="lc-top"><div class="name-row">${listIcon(e.id, 22)}<a href="${esc(href(e))}">${esc(e.name)}</a></div>
-        <span class="lc-count">${plural(e.count, 'item')}</span><span class="lc-chev">${ICON.right(20)}</span></div>
-      <div class="updated">${esc(e.meta)}</div>
-      <div class="lc-bottom"><div class="thumbs">${e.skus.slice(0, 5).map(s => thumb(product(s), 56)).join('') || '<span class="detail">No items yet</span>'}${e.skus.length > 5 ? `<span class="thumb thumb-56 thumb-more">+${e.skus.length - 5}</span>` : ''}</div>
-        ${addAll(e)}</div>
+        ${isTablet() ? '' : `<span class="lc-count">${plural(e.count, 'item')}</span>`}<span class="lc-chev">${ICON.right(20)}</span></div>
+      <div class="updated">${isTablet() ? `${plural(e.count, 'item')} · ` : ''}${esc(e.meta)}</div>
+      <div class="lc-bottom"><div class="thumbs">${e.skus.slice(0, nThumbs()).map(s => thumb(product(s), 56)).join('') || '<span class="detail">No items yet</span>'}${e.skus.length > nThumbs() ? `<span class="thumb thumb-56 thumb-more">+${e.skus.length - nThumbs()}</span>` : ''}</div>
+        ${isTablet() ? '' : addAll(e)}</div>
     </div>`;
   const sortTh = (key, label) => `<button type="button" class="th-sort" data-act="th-sort" data-sort="${key}" aria-pressed="${st.sort === key}">${label}${ICON.down(14)}</button>`;
   const table = es => `<div class="table-wrap"><table class="items-table lists-table">
@@ -387,17 +412,19 @@ D.hub = () => {
         <td class="c-chev"><a href="${esc(href(e))}" aria-label="Open ${esc(e.name)}">${ICON.right(20)}</a></td>
       </tr>`).join('')}</tbody></table></div>`;
   window.rerender = () => {
-    const all = hubOrder(st), shown = all.slice(0, st.pages * HUB_PAGE);
-    const main = `<nav class="crumb" aria-label="Breadcrumb"><a href="desktop.html">Home</a> / My Lists</nav>
+    const all = hubOrder(st), tab = isTablet();
+    /* T-1 starts with 6 lists and loads the rest in one go */
+    const shown = tab ? (st.pages > 1 ? all : all.slice(0, 6)) : all.slice(0, st.pages * HUB_PAGE);
+    const main = `${tab ? crumbT(['Home', 'desktop.html'], ['My Lists']) : '<nav class="crumb" aria-label="Breadcrumb"><a href="desktop.html">Home</a> / My Lists</nav>'}
       <div class="head-row"><div class="titles"><h1>${esc(COPY.hubTitle)}</h1><p class="sub">${esc(COPY.hubSubtitle)}</p></div>
         ${createButton()}</div>
       <hr class="rule">
       <div class="tools"><div class="search">${field({ id: 'search', label: COPY.hubSearchLabel, placeholder: COPY.hubSearchLabel, value: st.q, clear: true })}</div><span class="grow"></span>
-        <div class="sort">${sortSelect('sort', COPY.hubSorts, st.sort)}</div>${viewToggle(st.view)}</div>
+        <div class="sort">${sortSelect('sort', COPY.hubSorts, st.sort)}</div>${tab ? '' : viewToggle(st.view)}</div>
       ${!all.length ? noListsMatch(st.q)
-        : st.view === 'table' ? table(shown) : `<div class="lists grid2">${shown.map(card).join('')}</div>`}
+        : st.view === 'table' && !tab ? table(shown) : `<div class="lists grid2">${shown.map(card).join('')}</div>`}
       ${!hasOwnLists() && !st.q.trim() ? emptyBox(COPY.emptyHubTitle, COPY.emptyHubBody, createButton()) : ''}
-      ${loadMore(shown.length, all.length, 'Lists', 'load-more', HUB_PAGE)}`;
+      ${loadMore(shown.length, all.length, 'Lists', 'load-more', tab ? all.length : HUB_PAGE)}`;
     const overlay = ui.panel === 'create' ? nameModal('Create a list', 'Create list') : '';
     mount(shell(main, { overlay, mobileHref: 'hub.html' }));
     sync();
@@ -468,23 +495,29 @@ D.list = () => {
     const selectable = rows;
     const sel = selected(), toBag = bagRows();
     const total = toBag.reduce((a, i) => a + product(i.sku).price * i.qty, 0);
-    const limit = st.view === 'table' ? DPAGE.table : DPAGE.list;
+    const tab = isTablet(), asTable = st.view === 'table' && !tab;
+    const limit = asTable ? DPAGE.table : DPAGE.list;
     const shown = st.more ? rows : rows.slice(0, limit);
     const others = S.lists.filter(x => x.id !== l.id);
-    const listMenu = l.isDefault ? '' : menu('list', 'List actions', [{ label: 'Rename List', act: 'rename' }, '-', { label: 'Delete List', act: 'delete', danger: true }], { icon: ICON.pencil(24) });
+    /* Favorites is filled from the hearts: no Bulk Add, CSV File or list actions (V2-F).
+       Tablet has no head buttons, so the pencil also opens Bulk Add and CSV File (T-2). */
+    const fav = l.id === 'favorites';
+    const manage = l.isDefault ? [] : [{ label: 'Rename List', act: 'rename' }, '-', { label: 'Delete List', act: 'delete', danger: true }];
+    const actions = [...(tab && !fav ? [{ label: COPY.bulkAdd, act: 'bulk' }, { label: COPY.uploadCsv, act: 'upload' }] : []), ...manage];
+    const listMenu = actions.length ? menu('list', 'List actions', actions, { icon: ICON.pencil(24), right: tab }) : '';
     const body = !l.items.length
-      ? emptyBox(COPY.emptyListTitle, COPY.emptyListBody, addButtons())
+      ? emptyBox(COPY.emptyListTitle, fav ? COPY.emptyFavoritesBody : COPY.emptyListBody, fav ? '' : addButtons())
       : !rows.length ? noMatchD(l, st.q)
-      : `${st.view === 'table'
+      : `${asTable
           ? itemTable(shown.map(i => ({ key: i.sku, sku: i.sku, qty: i.qty, sel: i.sel })), { trash: true, selectBlocked: true })
           : `<div class="rows grid2">${shown.map(i => itemRow(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true, selectBlocked: true })).join('')}</div>`}
          ${loadMore(shown.length, rows.length, 'Items', 'more')}`;
-    const main = `<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
+    const main = `${tab ? crumbT(['Home', 'desktop.html'], ['My Lists', 'desktop.html'], [l.name]) : ''}<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
       <div class="head-row"><div class="titles"><div class="title-line">${listIcon(l.id, 32)}<h1>${esc(l.name)}</h1>${listMenu}</div>
         <p class="meta">${esc(listMeta(l))}</p></div>
-        <div class="head-actions">${addButtons()}</div></div>
+        ${tab || fav ? '' : `<div class="head-actions">${addButtons()}</div>`}</div>
       ${l.items.length ? `<div class="tools"><div class="search">${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true })}</div><span class="grow"></span>
-        <div class="sort">${sortSelect('sort', COPY.listSorts, st.sort)}</div>${viewToggle(st.view)}</div>` : ''}
+        <div class="sort">${sortSelect('sort', COPY.listSorts, st.sort)}</div>${tab ? '' : viewToggle(st.view)}</div>` : ''}
       ${l.items.length && rows.length ? `<div class="toolbar">${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
         <span>Select All (${rows.length})</span><span class="n">${sel.length} selected</span><button type="button" class="trash" data-act="remove-sel" aria-label="Remove selected items" ${sel.length ? '' : 'disabled'}>${ICON.trash()}</button></div>` : ''}
       ${body}`;
@@ -650,7 +683,7 @@ D['buy-again'] = () => {
     const nSel = selectable.filter(r => S.ba.prodSel[r.sku]).length;
     const sel = selectedProductRows();
     const list = !rows.length ? `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`
-      : st.layout === 'table'
+      : st.layout === 'table' && !isTablet()
         ? itemTable(shown.map(r => ({ key: r.sku, sku: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], last: r.last })), { last: true })
         : `<div class="rows grid2">${shown.map(r => itemRow(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], extra: `Last bought ${fmtDay(r.last)} · Bought ${plural(r.times, 'time')}` })).join('')}</div>`;
     return `<div class="toolbar">${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
@@ -661,11 +694,12 @@ D['buy-again'] = () => {
   window.rerender = () => {
     const sel = view === 'orders' ? selectedOrderRows() : selectedProductRows();
     const total = sel.reduce((a, r) => a + product(r.sku).price * r.qty, 0);
-    const main = `<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
+    const tab = isTablet();
+    const main = `${tab ? crumbT(['Home', 'desktop.html'], ['My Lists', 'desktop.html'], [COPY.buyAgainTitle]) : ''}<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
       <div class="head-row"><div class="titles"><div class="title-line">${listIcon('buy-again', 32)}<h1>${esc(COPY.buyAgainTitle)}</h1></div><p class="sub">${esc(view === 'orders' ? COPY.ordersSubtitle : COPY.productsSubtitle)}</p></div>
         <div class="segmented" role="group" aria-label="Buy Again view"><button type="button" data-act="ba-view" data-view="orders" aria-pressed="${view === 'orders'}">${esc(COPY.pastOrders)}</button><button type="button" data-act="ba-view" data-view="products" aria-pressed="${view === 'products'}">Products</button></div></div>
       <div class="tools"><div class="search">${field({ id: 'search', label: view === 'orders' ? COPY.ordersSearchLabel : COPY.productsSearchLabel, placeholder: view === 'orders' ? COPY.ordersSearchPlaceholder : COPY.productsSearchPlaceholder, value: st.q, clear: true })}</div><span class="grow"></span>
-        <div class="sort">${sortSelect('sort', view === 'orders' ? COPY.orderSorts : COPY.productSorts, st.sort)}</div>${view === 'products' ? viewToggle(st.layout) : ''}</div>
+        <div class="sort">${sortSelect('sort', view === 'orders' ? COPY.orderSorts : COPY.productSorts, st.sort)}</div>${view === 'products' && !tab ? viewToggle(st.layout) : ''}</div>
       ${view === 'orders' ? ordersHtml() : productsHtml()}`;
     const bar = `<span class="note">${view === 'orders' ? 'Selecting an order selects all its items. Quantities start at what you ordered last time.' : 'Quantities start at what you bought last time.'}</span>
       <button type="button" class="btn btn-primary" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${ICON.bagLine(20)}${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
