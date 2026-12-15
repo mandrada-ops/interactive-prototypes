@@ -296,7 +296,7 @@ PAGES['buy-again'] = () => {
           ${checkbox(triState(nSel, inStock.length), `data-act="order-sel" data-oid="${o.id}" ${inStock.length ? '' : 'disabled'}`, `Select all items in order ${o.id}`)}
           <button type="button" class="toggle" data-act="order-toggle" data-oid="${o.id}" aria-expanded="${open}" aria-controls="ob-${o.id}">
             <span class="t"><u>Order #${o.id}</u><span class="m">${plural(o.items.length, 'item')} · ${money(orderTotal(o))}</span></span>
-            ${open ? ICON.up(20) : ICON.down(20)}
+            ${open ? ICON.up(24) : ICON.down(24)}
           </button>
         </div>
         ${open ? `<div class="order-body" id="ob-${o.id}">

@@ -233,15 +233,18 @@ table.items-table { font-size: 14px; }
 
 /* Buy Again orders */
 .orders { border: 1px solid var(--card-border); border-radius: var(--r-card); overflow: hidden; }
-.date-head { background: var(--fill); padding: 0 16px; height: 64px; display: flex; align-items: center; font-family: var(--heading); font-size: 23px; font-weight: 700; }
-.order-head { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px 0 20px; border-top: 1px solid var(--divider); }
+.date-head { background: var(--fill); padding: 16px 20px; font-size: 18px; line-height: 26px; font-weight: 600; }
+.orders > * + .date-head { border-top: 1px solid var(--medium); }
+.order-head { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 0 20px; border-top: 1px solid var(--medium); }
+.date-head + .order-head:not(.open) { border-top: 0; }
+.order-head .cb-hit { margin: -8px -4px -8px -8px; }
 .order-head.open { background: var(--fill-2); }
-.order-head .oid { font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-.order-head .om { margin-left: auto; font-size: 16px; color: var(--text-2); }
-.order-head .chev { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
-.order-item { display: flex; align-items: center; gap: 24px; padding: 16px 20px 16px 56px; border-top: 1px solid var(--divider); }
+.order-head .oid { font-size: 16px; line-height: 24px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.order-head .om { margin-left: auto; font-size: 16px; line-height: 20px; color: var(--text-2); }
+.order-head .chev { width: 32px; height: 32px; margin: -4px; display: inline-flex; align-items: center; justify-content: center; }
+.order-item { display: flex; align-items: center; gap: 24px; padding: 16px 20px 16px 56px; border-top: 1px solid var(--medium); }
 .order-item .info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-.order-more { padding: 16px 20px 16px 56px; border-top: 1px solid var(--divider); }
+.order-more { padding: 16px 20px 16px 56px; border-top: 1px solid var(--medium); }
 
 /* Sticky footer bar */
 .d-bar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); z-index: 5; }

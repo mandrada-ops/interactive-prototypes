@@ -261,16 +261,16 @@ h1 { margin: 0; font-family: var(--heading); font-weight: 700; font-size: 32px; 
 .sheet-text { font-size: 16px; }
 
 /* Buy Again · HF / Order */
-.date-head { font-size: 16px; line-height: 20px; font-weight: 700; margin: 4px 0 -4px; }
+.date-head { font-size: 14px; line-height: 18px; font-weight: 700; }
 .order { border: 1px solid var(--card-border); border-radius: var(--r-card); background: var(--white); overflow: hidden; }
-.order-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 16px; min-height: 56px; }
+.order-head { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
 .order-head:has([aria-expanded="true"]) { background: var(--fill); }
-.order-head .toggle { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; min-height: 40px; }
-.order-head .toggle .t { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.order-head .toggle u { font-weight: 500; font-size: 16px; line-height: 20px; text-underline-offset: 3px; }
+.order-head .toggle { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; padding: 16px 0; }
+.order-head .toggle .t { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.order-head .toggle u { font-weight: 500; font-size: 15px; line-height: 22px; text-underline-offset: 3px; }
 .order-head .toggle span.m { font-size: 12px; line-height: 14px; color: var(--text-3); }
 .order-head .cb-hit { margin: -10px -6px -10px -10px; }
-.order-body { padding: 12px; border-top: 1px solid var(--divider); display: flex; flex-direction: column; gap: 12px; }
+.order-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 
 /* Bulk Add and Upload results */
 .attn-summary { color: var(--error); font-size: 12px; line-height: 14px; }

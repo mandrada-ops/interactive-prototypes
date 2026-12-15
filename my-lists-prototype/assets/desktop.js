@@ -630,7 +630,7 @@ D['buy-again'] = () => {
           ${checkbox(triState(nSel, inStock.length), `data-act="order-sel" data-oid="${o.id}" ${inStock.length ? '' : 'disabled'}`, `Select all items in order ${o.id}`)}
           <button type="button" class="oid" data-act="order-toggle" data-oid="${o.id}" aria-expanded="${open}">Order #${o.id}</button>
           <span class="om">${plural(o.items.length, 'item')} · ${money(orderTotal(o))}</span>
-          <button type="button" class="chev" data-act="order-toggle" data-oid="${o.id}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} order ${o.id}">${open ? ICON.up(20) : ICON.down(20)}</button>
+          <button type="button" class="chev" data-act="order-toggle" data-oid="${o.id}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} order ${o.id}">${open ? ICON.up(24) : ICON.down(24)}</button>
         </div>
         ${open ? its.map(([sku, q]) => { const p = product(sku), key = `${o.id}|${sku}`, qty = orderQty(o.id, sku, q); return `<div class="order-item${blocked(p) ? ' is-oos' : ''}">
           ${checkbox(!!S.ba.orderSel[key] && !blocked(p), `data-act="sel" data-key="${esc(key)}" ${blocked(p) ? 'disabled' : ''}`, `Select ${p.name}`)}
