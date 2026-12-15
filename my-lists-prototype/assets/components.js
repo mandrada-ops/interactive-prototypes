@@ -339,15 +339,18 @@ function sgFind(q) {
   const related = exact.length && words.length > 1 ? all.filter(x => !exact.includes(x) && hit(x, words.slice(0, -1))) : [];
   return [...exact, ...related.map(x => ({ ...x, related: true }))].slice(0, 9);
 }
+// The name shortens with "…" when it does not fit; the shade after it always stays visible
 function sgLabel(x, q) {
-  if (x.related) return `<b>${esc(x.term)}</b>`;
-  const left = sgWords(q);
-  return x.term.split(' ').map(w => {
+  const left = x.related ? [] : sgWords(q);
+  const mark = w => {
     const i = left.findIndex(t => w.startsWith(t));
     if (i < 0) return `<b>${esc(w)}</b>`;
     const t = left.splice(i, 1)[0];
     return esc(t) + (w.length > t.length ? `<b>${esc(w.slice(t.length))}</b>` : '');
-  }).join(' ');
+  };
+  const shade = shadeOf(x.p).toLowerCase(), name = shade ? x.term.slice(0, -shade.length) : x.term;
+  const html = t => t.trim().split(' ').map(mark).join(' ');
+  return `<span class="sg-name">${html(name)}</span>${shade ? ` <span class="sg-shade">${html(shade)}</span>` : ''}`;
 }
 function sgClose() {
   const el = $('#sr-sg'); if (el) el.remove();
