@@ -31,8 +31,7 @@ function shell(main, { bar = '', overlay = '', mobileHref = 'hub.html' } = {}) {
     <footer class="d-footer"><div class="wrap">
       <span>Clickable wireframe · sample products and prices</span>
       <span class="view-switch" role="group" aria-label="Prototype view"><a href="${esc(mobileHref)}">Mobile</a><span class="on" aria-current="page">Desktop</span></span>
-      <span class="seg-label">Customer:</span><span class="view-switch" role="group" aria-label="Customer type">${[['cosmoprof', 'Pro'], ['portal', 'Portal']].map(([v, t]) =>
-        `<button type="button" data-act="segment" data-seg="${v}" class="${S.segment === v ? 'on' : ''}" aria-pressed="${S.segment === v}">${t}</button>`).join('')}</span>
+      <button type="button" data-act="sample-lists">${hasOwnLists() ? 'Preview with no lists' : 'Restore sample lists'}</button>
       <button type="button" data-act="reset">Reset prototype</button>
     </div></footer>
     ${overlay}`;
@@ -47,10 +46,7 @@ document.addEventListener('click', e => {
   if (a === 'oos') toast('Not part of this prototype');
   if (a === 'notify') toast("We'll email you when it's back in stock");
   if (a === 'reset') { resetState(); location.reload(); }
-  if (a === 'segment' && S.segment !== t.dataset.seg) {
-    S.segment = t.dataset.seg; commit(); window.rerender();
-    toast(S.segment === 'portal' ? 'Portal customer: Add Products opens on Enter by Row' : 'Pro customer: Add Products opens on Bulk Add');
-  }
+  if (a === 'sample-lists') { setSampleLists(!hasOwnLists()); location.href = 'desktop.html'; }
 });
 
 /* ---------- Overlay state: one menu or one panel at a time ---------- */
@@ -88,10 +84,10 @@ function panel(cls, inner) {
 const modal = inner => `<div class="scrim" data-act="close-panel"></div><div class="modal" role="dialog" aria-modal="true" aria-labelledby="panel-title" tabindex="-1">${inner}</div>`;
 
 /* ••• menu. items: [{ label, act, danger, disabled, sub: [{label, act, data}] }] */
-function menu(id, label, items, { right = false, disabled = false } = {}) {
+function menu(id, label, items, { right = false, disabled = false, icon = ICON.more() } = {}) {
   const open = ui.menu === id;
   return `<span class="menu-anchor">
-    <button type="button" class="dots" data-act="menu" data-menu="${id}" aria-haspopup="menu" aria-expanded="${open}" aria-label="${esc(label)}" ${disabled ? 'disabled' : ''}>${ICON.more()}</button>
+    <button type="button" class="dots" data-act="menu" data-menu="${id}" aria-haspopup="menu" aria-expanded="${open}" aria-label="${esc(label)}" ${disabled ? 'disabled' : ''}>${icon}</button>
     ${open ? `<div class="menu${right ? ' right' : ''}" role="menu">${items.map(it => it === '-' ? '<div class="sep" role="separator"></div>' : `
       <div style="position:relative">
         <button type="button" role="menuitem" class="mi${it.danger ? ' danger' : ''}" data-act="${it.sub ? 'submenu' : it.act}" data-sub="${it.subId || ''}" ${it.key ? `data-key="${esc(it.key)}"` : ''} ${it.sub ? `aria-haspopup="menu" aria-expanded="${ui.sub === it.subId}"` : ''} ${it.disabled ? 'disabled' : ''}>
@@ -228,20 +224,13 @@ function filterClick(t, apply) {
 const startFilter = current => openPanel('filter', { draft: JSON.parse(JSON.stringify(current)), openGroups: new Set(['brand']), brandQ: '' });
 
 /* =========================================================
-   Add Products (V2-B1, V2-B2, V2-B3, V2-P2, V2-P3) and CSV File (V2-U1b, V2-U2b) side panels.
-   Entry-only: no product cards, just SKU + Qty rows with their errors.
-   Portal customers open on Enter by Row; CosmoProf customers open on Bulk Add (TO-DO 12).
+   Bulk Add (V2-B1, V2-B1b, V2-B2) and CSV File (V2-U1b, V2-U2b) side panels.
+   One entry method for everyone: 20 rows, each a term, SKU or UPC plus a quantity.
+   Entry-only: no product cards, just the rows with their errors.
    ========================================================= */
-const EBR_ROWS = 15, REVIEW_PAGE = 10;
-const AP = { mode: 'bulk', text: '', rows: [], ebr: blankRows(EBR_ROWS) };
-const apRows = () => AP.mode === 'rows' ? AP.ebr : AP.rows;
-const apOrder = () => S.segment === 'portal' ? ['rows', 'bulk'] : ['bulk', 'rows'];
-const AP_LABEL = { bulk: 'Bulk Add', rows: 'Enter by Row' };
-const syncAddBtn = () => { const b = $('[data-act="to-list"]'); if (b) b.disabled = !rowsToAdd(ui.panel === 'upload' ? up.rows : apRows()).length; };
-const apEd = rowsEditor({ rows: apRows, rerender: () => window.rerender(), minRows: () => AP.mode === 'rows' ? EBR_ROWS : 0, onType: syncAddBtn });
-const apModes = () => `<div class="segmented ap-mode" role="group" aria-label="How to add products">${apOrder().map(m =>
-  `<button type="button" data-act="ap-mode" data-mode="${m}" aria-pressed="${AP.mode === m}">${AP_LABEL[m]}</button>`).join('')}</div>`;
-const rowsSum = (rows, noun) => { const c = rowsSummary(rows); return `<p class="sr-sum">${plural(c.n, noun)}${c.bad ? ` · ${c.bad} need attention` : ''}</p>`; };
+const AP = { rows: [] };
+const syncAddBtn = () => { const b = $('[data-act="to-list"]'); if (b) b.disabled = !rowsToAdd(ui.panel === 'upload' ? up.rows : AP.rows).length; };
+const apEd = rowsEditor({ rows: () => AP.rows, rerender: () => window.rerender(), minRows: ROWS_PAGE, onType: syncAddBtn });
 const addFootD = (list, rows) => `<div class="panel-foot start"><button type="button" class="btn btn-primary" data-act="to-list" ${rowsToAdd(rows).length ? '' : 'disabled'}>Add to ${esc(list.name)}</button></div>`;
 function addRowsD(list, rows) {
   const ok = rowsToAdd(rows), bad = rowsSummary(rows).bad;
@@ -249,34 +238,12 @@ function addRowsD(list, rows) {
   mergeIntoList(list, ok); commit();
   closePanel({ msg: `${plural(ok.length, 'item')} added to ${list.name}${bad ? `. ${plural(bad, 'row')} with errors skipped.` : ''}` });
 }
-
-function bulkPanel(list) {
-  const head = panelHead(COPY.addProducts, `Adding to ${list.name}`);
-  if (AP.mode === 'rows') return panel('', `${head}
-    <div class="panel-top">${apModes()}</div>
-    <div class="panel-body grey sr-body">
-      <div class="ebr-head"><span>${esc(COPY.enterByRowHint)}</span><button type="button" class="clear-all" data-act="ebr-clear">Clear All</button></div>
-      ${skuRows(AP.ebr)}
-      <button type="button" class="link-btn ebr-more" data-act="ebr-more">+ Add 10 More Rows</button>
-    </div>
-    ${addFootD(list, AP.ebr)}`);
-  return panel('', `${head}
-    <div class="panel-top">${apModes()}
-      <div class="ap-entry">${field({ id: 'bulk', label: 'SKUs or UPCs', placeholder: 'SKUs or UPCs', value: AP.text, clear: true, attrs: 'data-autofocus autocapitalize="characters"' })}
-        <button type="button" class="btn btn-primary" data-act="add-entries">Add ${ICON.right(18)}</button></div>
-      <span class="detail">${esc(COPY.bulkHint)}</span></div>
-    <div class="panel-body grey sr-body">${AP.rows.length ? `${rowsSum(AP.rows, 'result')}${skuRows(AP.rows)}` : `<div class="empty"><span class="circle"></span><b>${esc(COPY.bulkEmptyTitle)}</b>${esc(COPY.bulkEmptyBody)}</div>`}</div>
+const bulkPanel = list => panel('', `${panelHead(COPY.bulkAdd, `Adding to ${list.name}`)}
+    <div class="panel-body grey sr-body">${rowsIntro()}${skuRows(AP.rows, { suggest: true })}${moreRows(ROWS_PAGE)}</div>
     ${addFootD(list, AP.rows)}`);
-}
-function addEntries() {
-  const toks = AP.text.split(/[\s,;]+/).filter(Boolean);
-  if (!toks.length) return;
-  AP.rows.push(...toks.map(t => ({ sku: t.toUpperCase().replace(/^USA-/, ''), qty: '1' }))); AP.text = '';
-  window.rerender(); $('#bulk').focus();
-}
 
 /* CSV File: choose a (simulated) file, then fix its rows */
-const up = { step: 'choose', chosen: false, rows: [], more: false };
+const up = { step: 'choose', chosen: false, rows: [], shown: ROWS_PAGE };
 const upEd = rowsEditor({ rows: () => up.rows, rerender: () => window.rerender(), onType: syncAddBtn });
 function uploadPanel(list) {
   const U = DATA.upload;
@@ -287,45 +254,39 @@ function uploadPanel(list) {
       <button type="button" class="drop" data-act="pick" data-autofocus>${up.chosen ? `<b>${esc(U.fileName)}</b><span>${esc(U.fileSize)} · ${U.rows.length} rows</span><span class="link-btn" data-act="unpick">Choose a Different File</span>` : '<b>Drag and drop a CSV file here</b><span>or click to choose a file</span>'}</button>
     </div>
     <div class="panel-foot"><button type="button" class="btn btn-secondary" data-act="close-panel">Cancel</button><button type="button" class="btn btn-primary" data-act="upload" ${up.chosen ? '' : 'disabled'}>${ICON.upload(20)}Upload</button></div>`);
-  const limit = up.more ? 0 : REVIEW_PAGE;
-  return panel('', `${panelHead(COPY.uploadCsv, `Adding to ${list.name} · from ${U.fileName}`)}
-    <div class="panel-top"><div class="file-row"><b style="font-weight:500">${esc(U.fileName)} · ${plural(U.rows.length, 'row')}</b><button type="button" class="link-btn" data-act="replace">Replace File</button></div>
+  const left = up.rows.length - up.shown;
+  return panel('', `${panelHead(COPY.uploadCsv, `Adding to ${list.name}`)}
+    <div class="panel-top"><div class="file-row"><b style="font-weight:500">${esc(U.fileName)} · ${plural(up.rows.length, 'row')}</b><button type="button" class="link-btn" data-act="replace">Replace File</button></div>
       <span class="detail">${esc(COPY.uploadReviewHint)}</span></div>
-    <div class="panel-body grey sr-body">${up.rows.length ? `${rowsSum(up.rows, 'row')}${skuRows(up.rows, { limit })}
-      ${limit && up.rows.length > limit ? `<button type="button" class="link-btn ebr-more" data-act="review-more">Show ${up.rows.length - limit} More Rows</button>` : ''}`
+    <div class="panel-body grey sr-body">${up.rows.length ? `${rowsSum(up.rows)}${skuRows(up.rows, { limit: up.shown })}${left > 0 ? moreRows(Math.min(ROWS_PAGE, left)) : ''}`
       : '<div class="empty"><b>No rows left</b>Replace the file to start again.</div>'}</div>
     ${addFootD(list, up.rows)}`);
 }
 function startBulk() {
-  Object.assign(AP, { mode: apOrder()[0], text: '', rows: [], ebr: blankRows(EBR_ROWS) });
+  AP.rows = blankRows(ROWS_PAGE);
   openPanel('bulk');
-  if (AP.mode === 'rows') setTimeout(() => { const f = $('#sr-s-0'); if (f) f.focus(); }, 40);
+  setTimeout(() => { const f = $('#sr-s-0'); if (f) f.focus(); }, 40);
 }
-function startUpload() { up.step = 'choose'; up.chosen = false; up.more = false; openPanel('upload'); }
+function startUpload() { up.step = 'choose'; up.chosen = false; up.shown = ROWS_PAGE; openPanel('upload'); }
 
-/* Panel event routing for Add Products and CSV File. Returns true when handled. */
+/* Panel event routing for Bulk Add and CSV File. Returns true when handled. */
 function addPanelsClick(t, list) {
   const a = t.dataset.act;
   if (ui.panel === 'bulk') {
-    if (a === 'ap-mode') { AP.mode = t.dataset.mode; window.rerender(); const f = $(AP.mode === 'rows' ? '#sr-s-0' : '#bulk'); if (f) f.focus(); return true; }
     if (apEd.click(t)) return true;
-    if (a === 'add-entries') { addEntries(); return true; }
-    if (a === 'clear' && t.dataset.for === 'bulk') { AP.text = ''; window.rerender(); $('#bulk').focus(); return true; }
-    if (a === 'ebr-more') { AP.ebr.push(...blankRows(10)); window.rerender(); $(`#sr-s-${AP.ebr.length - 10}`).focus(); return true; }
-    if (a === 'ebr-clear') { AP.ebr = blankRows(EBR_ROWS); window.rerender(); $('#sr-s-0').focus(); return true; }
-    if (a === 'to-list') { addRowsD(list, apRows()); return true; }
+    if (a === 'rows-more') { AP.rows.push(...blankRows(ROWS_PAGE)); window.rerender(); $(`#sr-s-${AP.rows.length - ROWS_PAGE}`).focus(); return true; }
+    if (a === 'rows-clear') { AP.rows = blankRows(ROWS_PAGE); window.rerender(); $('.sr-body').scrollTop = 0; $('#sr-s-0').focus(); return true; }
+    if (a === 'to-list') { addRowsD(list, AP.rows); return true; }
   }
   if (ui.panel === 'upload') {
     if (a === 'template') { toast(COPY.templateToast); return true; }
     if (a === 'unpick') { up.chosen = false; window.rerender(); return true; }
     if (a === 'pick') { up.chosen = true; window.rerender(); return true; }
     if (a === 'upload' && up.chosen) {
-      up.rows = DATA.upload.rows.map(([raw, q]) => ({ sku: raw.replace(/^USA-/, ''), qty: String(q) }));
-      up.rows.sort((x, y) => { const ex = rowCheck(x), ey = rowCheck(y); return (ey.skuErr || ey.qtyErr ? 1 : 0) - (ex.skuErr || ex.qtyErr ? 1 : 0); });
-      up.step = 'review'; up.more = false; window.rerender(); return true;
+      up.rows = csvRows(); up.step = 'review'; up.shown = ROWS_PAGE; window.rerender(); return true;
     }
     if (a === 'replace') { up.step = 'choose'; up.chosen = false; window.rerender(); return true; }
-    if (a === 'review-more') { up.more = true; window.rerender(); return true; }
+    if (a === 'rows-more') { const at = up.shown; up.shown += ROWS_PAGE; window.rerender(); const f = $(`#sr-s-${at}`); if (f) f.focus(); return true; }
     if (up.step === 'review') {
       if (upEd.click(t)) return true;
       if (a === 'to-list') { addRowsD(list, up.rows); return true; }
@@ -334,7 +295,6 @@ function addPanelsClick(t, list) {
   return false;
 }
 function addPanelsInput(e) {
-  if (e.target.id === 'bulk') { const had = !!AP.text; AP.text = e.target.value; if (had !== !!AP.text) window.rerender(); return true; }
   if (ui.panel === 'bulk') return apEd.input(e);
   if (ui.panel === 'upload') return upEd.input(e);
   return false;
@@ -345,9 +305,9 @@ function addPanelsChange(e) {
   return false;
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.id === 'bulk') { e.preventDefault(); AP.text = e.target.value; addEntries(); return; }
   if (ui.panel === 'bulk') apEd.key(e); else if (ui.panel === 'upload') upEd.key(e);
 });
+document.addEventListener('paste', e => { if (ui.panel === 'bulk') apEd.paste(e); else if (ui.panel === 'upload' && up.step === 'review') upEd.paste(e); });
 
 /* =========================================================
    List management overlays (Figma V4-D1 to V4-D5): create, rename, delete, move, copy
@@ -356,9 +316,9 @@ const nameDlg = { value: '', error: '' };
 const NAME_HELP = COPY.nameHelp;
 /* V4-D2b: a name another list already uses shows the error right away and disables Save */
 const nameTaken = (v, selfId) => { const t = v.trim().toLowerCase(), hit = t && S.lists.find(x => x.id !== selfId && x.name.toLowerCase() === t); return hit ? COPY.nameTaken.replace('{name}', hit.name) : ''; };
-const modalFoot = (ok, label, { danger = false, disabled = false } = {}) => `<div class="panel-foot">
+const modalFoot = (ok, label, { icon = '', disabled = false } = {}) => `<div class="panel-foot">
   <button type="button" class="btn btn-secondary" data-act="close-panel">Cancel</button>
-  <button type="button" class="btn btn-primary" data-act="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
+  <button type="button" class="btn btn-primary" data-act="${ok}" ${disabled ? 'disabled' : ''}>${icon}${esc(label)}</button></div>`;
 function nameModal(title, okLabel) {
   return modal(`${panelHead(title)}
     <div class="panel-body">${field({ id: 'name', label: 'List name', placeholder: 'e.g. Color Bar', value: nameDlg.value, error: nameDlg.error, clear: true, attrs: 'maxlength="40" data-autofocus' })}
@@ -367,7 +327,7 @@ function nameModal(title, okLabel) {
 }
 const deleteModal = l => modal(`${panelHead(`Delete ${l.name}?`)}
   <div class="panel-body"><p>This removes the list and its ${plural(l.items.length, 'item')}. The products stay in your other lists and your past orders. This can't be undone.</p></div>
-  ${modalFoot('delete-ok', 'Delete list', { danger: true })}`);
+  ${modalFoot('delete-ok', 'Delete List', { icon: ICON.trash(20) })}`);
 /* Radio list picker for Move selected, Copy selected and Buy Again's Add to a list */
 function pickModal({ title, subtitle, lists, okLabel }) {
   return modal(`${panelHead(title, subtitle)}
@@ -407,23 +367,19 @@ D.hub = () => {
   const st = { q: params.get('q') || '', sort: params.get('sort') || 'recent', view: params.get('view') === 'table' ? 'table' : 'list', pages: Math.max(1, parseInt(params.get('pages'), 10) || 1) };
   const sync = () => history.replaceState(null, '', withParams('desktop.html', { q: st.q, sort: st.sort === 'recent' ? null : st.sort, view: st.view === 'table' ? 'table' : null, pages: st.pages > 1 ? st.pages : null, panel: ui.panel }));
   const href = e => e.id === 'buy-again' ? 'desktop-buy-again.html' : dListUrl(e.id);
-  const pinCtl = e => e.kind === 'default'
-    ? `<span class="pin-btn is-fixed" title="Always pinned">${ICON.pinOn(20)}<span class="sr-only">Pinned</span></span>`
-    : `<button type="button" class="pin-btn" data-act="pin" data-id="${esc(e.id)}" aria-pressed="${e.pinned}" aria-label="${e.pinned ? 'Unpin' : 'Pin'} ${esc(e.name)}">${e.pinned ? ICON.pinOn(20) : ICON.pin(20)}</button>`;
   const addAll = e => `<button type="button" class="btn btn-secondary btn-sm add-all" data-act="add-all" data-id="${esc(e.id)}" ${e.rows().length ? '' : 'disabled'}>Add All to Bag</button>`;
   const card = e => `<div class="list-card${e.pinned ? ' is-pinned' : ''}" data-href="${esc(href(e))}">
       <div class="lc-top"><div class="name-row">${listIcon(e.id, 22)}<a href="${esc(href(e))}">${esc(e.name)}</a></div>
-        <span class="lc-count">${plural(e.count, 'item')}</span>${pinCtl(e)}<span class="lc-chev">${ICON.right(20)}</span></div>
+        <span class="lc-count">${plural(e.count, 'item')}</span><span class="lc-chev">${ICON.right(20)}</span></div>
       <div class="updated">${esc(e.meta)}</div>
       <div class="lc-bottom"><div class="thumbs">${e.skus.slice(0, 5).map(s => thumb(product(s), 56)).join('') || '<span class="detail">No items yet</span>'}${e.skus.length > 5 ? `<span class="thumb thumb-56 thumb-more">+${e.skus.length - 5}</span>` : ''}</div>
         ${addAll(e)}</div>
     </div>`;
   const sortTh = (key, label) => `<button type="button" class="th-sort" data-act="th-sort" data-sort="${key}" aria-pressed="${st.sort === key}">${label}${ICON.down(14)}</button>`;
   const table = es => `<div class="table-wrap"><table class="items-table lists-table">
-      <thead><tr><th>List</th><th><span class="sr-only">Pinned</span></th><th>Type</th><th class="c-num">${sortTh('items', 'Items')}</th><th>${sortTh('updated', 'Last Updated')}</th><th></th><th></th></tr></thead>
+      <thead><tr><th>List</th><th>Type</th><th class="c-num">${sortTh('items', 'Items')}</th><th>${sortTh('updated', 'Last Updated')}</th><th></th><th></th></tr></thead>
       <tbody>${es.map(e => `<tr data-href="${esc(href(e))}">
         <td class="c-name"><span class="name-row">${listIcon(e.id, 22)}<a href="${esc(href(e))}">${esc(e.name)}</a></span></td>
-        <td class="c-pin">${pinCtl(e)}</td>
         <td>${esc(e.pinned ? COPY.listKinds.default : COPY.listKinds[e.kind])}</td>
         <td class="c-num">${e.count}</td>
         <td>${esc(e.updated)}</td>
@@ -434,12 +390,13 @@ D.hub = () => {
     const all = hubOrder(st), shown = all.slice(0, st.pages * HUB_PAGE);
     const main = `<nav class="crumb" aria-label="Breadcrumb"><a href="desktop.html">Home</a> / My Lists</nav>
       <div class="head-row"><div class="titles"><h1>${esc(COPY.hubTitle)}</h1><p class="sub">${esc(COPY.hubSubtitle)}</p></div>
-        <button type="button" class="btn btn-primary" data-act="create">${ICON.plus(20)}Create New List</button></div>
+        ${createButton()}</div>
       <hr class="rule">
       <div class="tools"><div class="search">${field({ id: 'search', label: COPY.hubSearchLabel, placeholder: COPY.hubSearchLabel, value: st.q, clear: true })}</div><span class="grow"></span>
         <div class="sort">${sortSelect('sort', COPY.hubSorts, st.sort)}</div>${viewToggle(st.view)}</div>
-      ${!all.length ? `<div class="empty"><b>No lists match "${esc(st.q.trim())}"</b>Try a different name.</div>`
+      ${!all.length ? noListsMatch(st.q)
         : st.view === 'table' ? table(shown) : `<div class="lists grid2">${shown.map(card).join('')}</div>`}
+      ${!hasOwnLists() && !st.q.trim() ? emptyBox(COPY.emptyHubTitle, COPY.emptyHubBody, createButton()) : ''}
       ${loadMore(shown.length, all.length, 'Lists', 'load-more', HUB_PAGE)}`;
     const overlay = ui.panel === 'create' ? nameModal('Create a list', 'Create list') : '';
     mount(shell(main, { overlay, mobileHref: 'hub.html' }));
@@ -457,16 +414,14 @@ D.hub = () => {
       const n = addToBag(c.rows()); rerender();
       toast(`${plural(n, 'item')} from ${c.name} added to your bag`, viewBag);
     }
-    if (a === 'pin') { const on = togglePin(t.dataset.id), l = getList(t.dataset.id); rerender(); toast(on ? `${l.name} pinned to the top` : `${l.name} unpinned`); }
     if (a === 'view') { st.view = t.dataset.view; rerender(); }
     if (a === 'th-sort') { st.sort = t.dataset.sort; st.pages = 1; rerender(); }
     if (a === 'load-more') { st.pages++; rerender(); }
-    if (a === 'clear' && t.dataset.for === 'search') { st.q = ''; st.pages = 1; rerender(); $('#search').focus(); }
+    if (a === 'clear-search' || (a === 'clear' && t.dataset.for === 'search')) { st.q = ''; st.pages = 1; rerender(); $('#search').focus(); }
     if (a === 'create') { nameDlg.value = ''; nameDlg.error = ''; nameDlg.selfId = null; openPanel('create'); }
     if (a === 'name-ok') nameSave(null, v => {
-      const id = `${slug(v)}-${Date.now().toString(36).slice(-4)}`;
-      S.lists.push({ id, name: v, isDefault: false, kind: 'list', created: Date.now(), updated: 'Today', items: [] }); commit();
-      setFlash({ msg: `${v} created` }); location.href = dListUrl(id); // creates the list and opens it
+      const l = newList(v); S.lists.push(l); commit();
+      setFlash({ msg: `${v} created` }); location.href = dListUrl(l.id); // creates the list and opens it
     });
   };
   appEl().oninput = e => { if (e.target.id === 'search') { st.q = e.target.value; st.pages = 1; rerender(); } };
@@ -478,7 +433,7 @@ D.hub = () => {
 function noMatchD(l, q) {
   const t = q.trim().toUpperCase().replace(/^USA-/, '');
   const sku = /^\d{5,6}$/.test(t) && DATA.catalog['USA-' + t] && !l.items.some(i => i.sku === 'USA-' + t) ? 'USA-' + t : null;
-  if (!q.trim() || !sku) return `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`;
+  if (!sku) return `<div class="no-match"><h2>No products in ${esc(l.name)} match "${esc(q.trim())}"</h2></div>`;
   return `<div class="no-match"><h2>No products in ${esc(l.name)} match "${esc(q.trim())}"</h2>
     <p>That looks like a product number. You can add it to this list straight away.</p>
     <button type="button" class="btn btn-secondary" data-act="add-sku" data-sku="${esc(sku)}">Add ${esc(t)} to ${esc(l.name)}</button></div>`;
@@ -516,9 +471,9 @@ D.list = () => {
     const limit = st.view === 'table' ? DPAGE.table : DPAGE.list;
     const shown = st.more ? rows : rows.slice(0, limit);
     const others = S.lists.filter(x => x.id !== l.id);
-    const listMenu = l.isDefault ? '' : menu('list', 'List actions', [{ label: 'Rename List', act: 'rename' }, '-', { label: 'Delete List', act: 'delete', danger: true }]);
+    const listMenu = l.isDefault ? '' : menu('list', 'List actions', [{ label: 'Rename List', act: 'rename' }, '-', { label: 'Delete List', act: 'delete', danger: true }], { icon: ICON.pencil(24) });
     const body = !l.items.length
-      ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use Add Products or CSV File to add items.</div>`
+      ? emptyBox(COPY.emptyListTitle, COPY.emptyListBody, addButtons())
       : !rows.length ? noMatchD(l, st.q)
       : `${st.view === 'table'
           ? itemTable(shown.map(i => ({ key: i.sku, sku: i.sku, qty: i.qty, sel: i.sel })), { trash: true, selectBlocked: true })
@@ -526,14 +481,14 @@ D.list = () => {
          ${loadMore(shown.length, rows.length, 'Items', 'more')}`;
     const main = `<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
       <div class="head-row"><div class="titles"><div class="title-line">${listIcon(l.id, 32)}<h1>${esc(l.name)}</h1>${listMenu}</div>
-        <p class="meta">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p></div>
-        <div class="head-actions"><button type="button" class="btn btn-secondary" data-act="upload">${ICON.upload(20)}${esc(COPY.uploadCsv)}</button><button type="button" class="btn btn-secondary" data-act="bulk">${ICON.plus(20)}${esc(COPY.addProducts)}</button></div></div>
+        <p class="meta">${esc(listMeta(l))}</p></div>
+        <div class="head-actions">${addButtons()}</div></div>
       ${l.items.length ? `<div class="tools"><div class="search">${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true })}</div><span class="grow"></span>
         <div class="sort">${sortSelect('sort', COPY.listSorts, st.sort)}</div>${viewToggle(st.view)}</div>` : ''}
       ${l.items.length && rows.length ? `<div class="toolbar">${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
         <span>Select All (${rows.length})</span><span class="n">${sel.length} selected</span><button type="button" class="trash" data-act="remove-sel" aria-label="Remove selected items" ${sel.length ? '' : 'disabled'}>${ICON.trash()}</button></div>` : ''}
       ${body}`;
-    const bar = `<span class="note">Items stay in this list after you add them to the bag.</span><button type="button" class="btn btn-primary" data-act="to-bag" ${toBag.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
+    const bar = !l.items.length ? '' : `<span class="note">Items stay in this list after you add them to the bag.</span><button type="button" class="btn btn-primary" data-act="to-bag" ${toBag.length ? '' : 'disabled'}>${ICON.bagLine(20)}${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
     const overlay = ui.panel === 'filter' ? filterPanel(l.items.map(i => i.sku), st.q)
       : ui.panel === 'bulk' ? bulkPanel(l)
       : ui.panel === 'upload' ? uploadPanel(l)
@@ -708,12 +663,12 @@ D['buy-again'] = () => {
     const total = sel.reduce((a, r) => a + product(r.sku).price * r.qty, 0);
     const main = `<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
       <div class="head-row"><div class="titles"><div class="title-line">${listIcon('buy-again', 32)}<h1>${esc(COPY.buyAgainTitle)}</h1></div><p class="sub">${esc(view === 'orders' ? COPY.ordersSubtitle : COPY.productsSubtitle)}</p></div>
-        <div class="segmented" role="group" aria-label="Buy Again view"><button type="button" data-act="ba-view" data-view="orders" aria-pressed="${view === 'orders'}">${esc(COPY.orderHistory)}</button><button type="button" data-act="ba-view" data-view="products" aria-pressed="${view === 'products'}">Products</button></div></div>
+        <div class="segmented" role="group" aria-label="Buy Again view"><button type="button" data-act="ba-view" data-view="orders" aria-pressed="${view === 'orders'}">${esc(COPY.pastOrders)}</button><button type="button" data-act="ba-view" data-view="products" aria-pressed="${view === 'products'}">Products</button></div></div>
       <div class="tools"><div class="search">${field({ id: 'search', label: view === 'orders' ? COPY.ordersSearchLabel : COPY.productsSearchLabel, placeholder: view === 'orders' ? COPY.ordersSearchPlaceholder : COPY.productsSearchPlaceholder, value: st.q, clear: true })}</div><span class="grow"></span>
         <div class="sort">${sortSelect('sort', view === 'orders' ? COPY.orderSorts : COPY.productSorts, st.sort)}</div>${view === 'products' ? viewToggle(st.layout) : ''}</div>
       ${view === 'orders' ? ordersHtml() : productsHtml()}`;
     const bar = `<span class="note">${view === 'orders' ? 'Selecting an order selects all its items. Quantities start at what you ordered last time.' : 'Quantities start at what you bought last time.'}</span>
-      <button type="button" class="btn btn-primary" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
+      <button type="button" class="btn btn-primary" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${ICON.bagLine(20)}${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
     const nSave = ui.panel === 'save' ? selectedProductRows().length : 0;
     const overlay = ui.panel === 'filter' ? filterPanel(prodRows.map(r => r.sku), view === 'products' ? st.q : '')
       : ui.panel === 'save' ? pickModal({ title: `Add ${plural(nSave, 'item')} to`, subtitle: 'From Buy Again', lists: S.lists, okLabel: `Add ${plural(nSave, 'item')}` })

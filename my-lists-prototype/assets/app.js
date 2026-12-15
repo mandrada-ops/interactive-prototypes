@@ -54,20 +54,17 @@ PAGES.hub = () => {
   const st = { q: params.get('q') || '', sort: params.get('sort') || 'recent', pages: Math.max(1, parseInt(params.get('pages'), 10) || 1) };
   const sync = () => history.replaceState(null, '', withParams('hub.html', { q: st.q, sort: st.sort === 'recent' ? null : st.sort, pages: st.pages > 1 ? st.pages : null }));
   const href = e => e.id === 'buy-again' ? 'buy-again.html' : `list.html?id=${encodeURIComponent(e.id)}`;
-  /* HF / List Card/Mobile: icon and name, pin and chevron on the right, count and date, 4 thumbnails */
+  /* HF / List Card/Mobile: icon and name, chevron on the right, count and date, 4 thumbnails */
   const card = e => {
     const shown = e.skus.slice(0, 4).map(s => thumb(product(s), 36)).join('');
     const more = e.skus.length > 4 ? `<span class="thumb thumb-36 thumb-more">+${e.skus.length - 4}</span>` : '';
-    const pin = e.kind === 'default'
-      ? `<span class="pin-btn is-fixed" title="Always pinned">${ICON.pinOn(20)}<span class="sr-only">Pinned</span></span>`
-      : `<button type="button" class="pin-btn" data-act="pin" data-id="${esc(e.id)}" aria-pressed="${e.pinned}" aria-label="${e.pinned ? 'Unpin' : 'Pin'} ${esc(e.name)}">${e.pinned ? ICON.pinOn(20) : ICON.pin(20)}</button>`;
     return `<div class="list-card${e.pinned ? ' is-pinned' : ''}" data-href="${esc(href(e))}">
       <div class="body">
         <div class="head">${listIcon(e.id)}<a href="${esc(href(e))}"><b>${esc(e.name)}</b></a></div>
         <div class="lmeta">${plural(e.count, 'item')} · ${esc(e.meta)}</div>
         <div class="thumbs">${shown || '<span class="detail">No items yet</span>'}${more}</div>
       </div>
-      <div class="lc-right">${pin}${ICON.right(20)}</div>
+      <div class="lc-right">${ICON.right(20)}</div>
     </div>`;
   };
   window.rerender = () => {
@@ -75,26 +72,22 @@ PAGES.hub = () => {
     mount(`${siteHeader()}
       <main class="content hub">
         <nav class="crumb" aria-label="Breadcrumb"><a href="hub.html">Home</a> / My Lists</nav>
-        <div class="title-row"><h1 class="grow">${esc(COPY.hubTitle)}</h1><button type="button" class="icon-btn" data-act="create" aria-label="Create a new list">${ICON.plus(24)}</button></div>
+        <div class="title-row"><h1 class="grow">${esc(COPY.hubTitle)}</h1>${createButton()}</div>
         <p class="sub">${esc(COPY.hubSubtitle)}</p>
         ${field({ id: 'search', label: COPY.hubSearchLabel, placeholder: COPY.hubSearchLabel, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
         <div class="tools-row">${sortSelect('sort', COPY.hubSorts, st.sort)}</div>
-        ${all.length ? `<div class="items">${shown.map(card).join('')}</div>${loadMore(shown.length, all.length, 'Lists', 'load-more', HUB_PAGE)}`
-          : `<div class="empty"><b>No lists match "${esc(st.q.trim())}"</b>Try a different name.</div>`}
+        ${all.length ? `<div class="items">${shown.map(card).join('')}</div>${loadMore(shown.length, all.length, 'Lists', 'load-more', HUB_PAGE)}` : noListsMatch(st.q)}
+        ${!hasOwnLists() && !st.q.trim() ? emptyBox(COPY.emptyHubTitle, COPY.emptyHubBodyMobile, createButton()) : ''}
       </main>`);
   };
-  rerender();
+  rerender(); if (params.get('state')) sync();
   app().onclick = e => {
     const t = e.target.closest('[data-act]');
     if (!t) { const c = e.target.closest('.list-card'); if (c && !e.target.closest('a')) location.href = c.dataset.href; return; }
     const a = t.dataset.act;
     if (a === 'create') bsOpen('create', { value: '' });
-    if (a === 'pin') {
-      const on = togglePin(t.dataset.id), l = getList(t.dataset.id); rerender();
-      toast(on ? `${l.name} pinned to the top` : `${l.name} unpinned`);
-    }
     if (a === 'load-more') { st.pages++; sync(); rerender(); }
-    if (a === 'clear') { st.q = ''; st.pages = 1; sync(); rerender(); $('#search').focus(); }
+    if (a === 'clear' || a === 'clear-search') { st.q = ''; st.pages = 1; sync(); rerender(); $('#search').focus(); }
   };
   app().oninput = e => { if (e.target.id === 'search') { st.q = e.target.value; st.pages = 1; sync(); rerender(); } };
   app().onchange = e => { if (e.target.id === 'sort') { st.sort = e.target.value; st.pages = 1; sync(); rerender(); } };
@@ -108,7 +101,7 @@ PAGES.hub = () => {
 function noMatch(l, q) {
   const t = q.trim().toUpperCase().replace(/^USA-/, '');
   const sku = /^\d{5,6}$/.test(t) && DATA.catalog['USA-' + t] && !l.items.some(i => i.sku === 'USA-' + t) ? 'USA-' + t : null;
-  if (!q.trim() || !sku) return `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`;
+  if (!sku) return `<div class="no-match"><p class="nm-title">No products in ${esc(l.name)} match "${esc(q.trim())}"</p></div>`;
   return `<div class="no-match"><p class="nm-title">No products in ${esc(l.name)} match "${esc(q.trim())}"</p>
     <p class="nm-text">That looks like a product number. You can add it to this list straight away.</p>
     <button type="button" class="btn btn-secondary" data-act="add-sku" data-sku="${esc(sku)}">Add ${esc(t)} to ${esc(l.name)}</button></div>`;
@@ -147,7 +140,7 @@ PAGES.list = () => {
     const limit = DATA.pageSize.list;
     const shown = st.more ? rows : rows.slice(0, limit);
     const body = !l.items.length
-      ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use ••• to add products or a CSV file.</div>`
+      ? emptyBox(COPY.emptyListTitle, COPY.emptyListBodyMobile, addButtons())
       : !rows.length
         ? noMatch(l, st.q)
         : `<div class="items">${shown.map(i => itemCard(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true, selectBlocked: true })).join('')}</div>
@@ -156,8 +149,8 @@ PAGES.list = () => {
       <main class="content">
         ${backLink()}
         <div class="title-row">${listIcon(l.id, 32)}<h1>${esc(l.name)}</h1><span class="grow"></span>
-          <button type="button" class="dots" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.more()}</button></div>
-        <p class="meta-line">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p>
+          <button type="button" class="dots" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.pencil(24)}</button></div>
+        <p class="meta-line">${esc(listMeta(l))}</p>
         ${l.items.length ? `${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
         <div class="tools-row">${sortSelect('sort', COPY.listSorts, st.sort)}</div>` : ''}
         ${l.items.length && rows.length ? `<div class="toolbar">
@@ -167,7 +160,7 @@ PAGES.list = () => {
         </div>` : ''}
         ${body}
       </main>
-      <div class="sticky-bar"><button type="button" class="btn btn-primary btn-block" data-act="to-bag" ${toBag.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button></div>`);
+      ${l.items.length ? `<div class="sticky-bar"><button type="button" class="btn btn-primary btn-block" data-act="to-bag" ${toBag.length ? '' : 'disabled'}>${ICON.bagLine(20)}${esc(COPY.addSelectedToBag)} · ${money(total)}</button></div>` : ''}`);
   };
   rerender();
 
@@ -189,6 +182,7 @@ PAGES.list = () => {
     }
     if (a === 'more') { st.more = true; sync(); rerender(); }
     if (a === 'list-actions') bsOpen('list-actions', { list: l });
+    if (a === 'bulk' || a === 'upload') { location.href = addSheetUrl(a, l); return; }
     if (a === 'add-sku') {
       const sku = t.dataset.sku; mergeIntoList(l, [{ sku, qty: 1 }]); commit();
       st.q = ''; sync(); rerender(); toast(`${product(sku).name} added to ${l.name}`);
@@ -337,14 +331,14 @@ PAGES['buy-again'] = () => {
         <div class="title-row">${listIcon('buy-again', 32)}<h1 class="grow">${esc(COPY.buyAgainTitle)}</h1></div>
         <p class="sub">${esc(view === 'orders' ? COPY.ordersSubtitle : COPY.productsSubtitle)}</p>
         <div class="segmented" role="group" aria-label="Buy Again view">
-          <button type="button" data-act="view" data-view="orders" aria-pressed="${view === 'orders'}">${esc(COPY.orderHistory)}</button>
+          <button type="button" data-act="view" data-view="orders" aria-pressed="${view === 'orders'}">${esc(COPY.pastOrders)}</button>
           <button type="button" data-act="view" data-view="products" aria-pressed="${view === 'products'}">Products</button>
         </div>
         ${field({ id: 'search', label: view === 'orders' ? COPY.ordersSearchLabel : COPY.productsSearchLabel, placeholder: view === 'orders' ? COPY.ordersSearchPlaceholder : COPY.productsSearchPlaceholder, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
         <div class="tools-row">${sortSelect('sort', view === 'orders' ? COPY.orderSorts : COPY.productSorts, st.sort)}</div>
         ${view === 'orders' ? ordersHtml() : productsHtml()}
       </main>
-      <div class="sticky-bar"><button type="button" class="btn btn-primary btn-block" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button></div>`);
+      <div class="sticky-bar"><button type="button" class="btn btn-primary btn-block" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${ICON.bagLine(20)}${esc(COPY.addSelectedToBag)} · ${money(total)}</button></div>`);
   };
   rerender();
 
@@ -404,9 +398,9 @@ PAGES['buy-again'] = () => {
    ========================================================= */
 /* Only the first render of a sheet page slides up; re-renders stay put */
 let sheetShown = false;
-const sheet = (header, body, footer = '', footerClass = '') => {
+const sheet = (header, body, footer = '', footerClass = '', cls = '') => {
   const enter = !sheetShown; sheetShown = true;
-  return `<div class="sheet${enter ? ' enter' : ''}" role="dialog" aria-modal="true">${header}<div class="sheet-body">${body}</div>${footer ? `<div class="sheet-footer ${footerClass}">${footer}</div>` : ''}</div>`;
+  return `<div class="sheet ${cls}${enter ? ' enter' : ''}" role="dialog" aria-modal="true">${header}<div class="sheet-body">${body}</div>${footer ? `<div class="sheet-footer ${footerClass}">${footer}</div>` : ''}</div>`;
 };
 const listOr404 = id => { const l = getList(id); if (!l) location.replace('hub.html'); return l; };
 
@@ -429,17 +423,19 @@ const bsHead = (title, subtitle) => `<div class="grab" aria-hidden="true"></div>
   <button class="close" type="button" data-bs="close" aria-label="Close">${ICON.close(24)}</button></div>`;
 const bsOpt = (bs, label, { danger = false, chev = false, disabled = false, icon = '' } = {}) =>
   `<button type="button" class="option${danger ? ' danger' : ''}" data-bs="${bs}" ${disabled ? 'disabled' : ''}>${icon}<span class="grow">${esc(label)}</span>${chev ? ICON.right() : ''}</button>`;
-const bsFoot = (ok, label, { danger = false, disabled = false } = {}) => `<div class="bs-foot">
+/* Bulk Add and CSV File open as full-screen sheets over the list */
+const addSheetUrl = (kind, l) => sheetUrl(kind === 'bulk' ? `bulk-add.html?list=${encodeURIComponent(l.id)}` : `upload.html?list=${encodeURIComponent(l.id)}&step=choose`);
+const bsFoot = (ok, label, { icon = '', disabled = false } = {}) => `<div class="bs-foot">
   <button type="button" class="btn btn-secondary" data-bs="close">Cancel</button>
-  <button type="button" class="btn btn-primary" data-bs="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
+  <button type="button" class="btn btn-primary" data-bs="${ok}" ${disabled ? 'disabled' : ''}>${icon}${esc(label)}</button></div>`;
 const nameField = () => `${field({ id: 'bs-name', label: 'List name', placeholder: 'e.g. Color Bar', value: BS.value, error: BS.error, clear: true, attrs: 'maxlength="40" enterkeyhint="done"' })}
   <p class="detail">${esc(NAME_HELP)}</p>`;
 
 function bsHtml() {
   const l = BS.list, n = BS.skus.length;
   switch (BS.kind) {
-    case 'list-actions': return `${bsHead(l.name, l.isDefault ? 'List actions · default list' : 'List actions')}
-      <div class="bs-body flush"><div class="options">${bsOpt('bulk', COPY.addProducts, { icon: ICON.plus(22) })}${bsOpt('upload', COPY.uploadCsv, { icon: ICON.upload(22) })}
+    case 'list-actions': return `${bsHead(l.name, l.isDefault ? 'List actions · default list' : 'List Actions')}
+      <div class="bs-body flush"><div class="options">${bsOpt('bulk', COPY.bulkAdd, { icon: ICON.plus(22) })}${bsOpt('upload', COPY.uploadCsv, { icon: ICON.upload(22) })}
         ${l.isDefault ? '' : `${bsOpt('rename', 'Rename List', { icon: ICON.pencil(22) })}<div class="sep" role="separator"></div>${bsOpt('delete', 'Delete List', { danger: true, icon: ICON.trash(22) })}`}</div></div>`;
     case 'item': {
       const p = product(BS.skus[0]);
@@ -464,7 +460,7 @@ function bsHtml() {
     case 'rename': return `${bsHead('Rename List')}<div class="bs-body">${nameField()}</div>${bsFoot('rename-ok', 'Save', { disabled: !BS.value.trim() || !!BS.error })}`;
     case 'delete': return `${bsHead(`Delete ${l.name}?`)}
       <div class="bs-body"><p class="sheet-text">This removes the list and its ${plural(l.items.length, 'item')}. The products stay in your other lists and your past orders. This can't be undone.</p></div>
-      ${bsFoot('delete-ok', 'Delete list', { danger: true })}`;
+      ${bsFoot('delete-ok', 'Delete List', { icon: ICON.trash(20) })}`;
   }
   return '';
 }
@@ -504,8 +500,7 @@ function bsClick(e) {
   const a = t.dataset.bs, l = BS.list;
   if (a === 'scrim' && e.target !== t) return; // only taps on the dimmed area close it
   if (a === 'close' || a === 'scrim') return bsClose();
-  if (a === 'bulk') return void (location.href = sheetUrl(`bulk-add.html?list=${encodeURIComponent(l.id)}`));
-  if (a === 'upload') return void (location.href = sheetUrl(`upload.html?list=${encodeURIComponent(l.id)}&step=choose`));
+  if (a === 'bulk' || a === 'upload') return void (location.href = addSheetUrl(a, l));
   if (a === 'rename') return bsOpen('rename', { value: l.name });
   if (a === 'delete') return bsOpen('delete');
   if (a === 'move' || a === 'copy') return bsOpen(a);
@@ -533,9 +528,8 @@ function bsClick(e) {
 }
 function bsCreate() {
   const v = bsName(null); if (!v) return;
-  const id = `${slug(v)}-${Date.now().toString(36).slice(-4)}`;
-  S.lists.push({ id, name: v, isDefault: false, kind: 'list', created: Date.now(), updated: 'Today', items: [] }); commit();
-  setFlash({ msg: `${v} created` }); location.href = `list.html?id=${encodeURIComponent(id)}`;
+  const l = newList(v); S.lists.push(l); commit();
+  setFlash({ msg: `${v} created` }); location.href = `list.html?id=${encodeURIComponent(l.id)}`;
 }
 function bsRename() {
   const l = BS.list, v = bsName(l.id); if (!v) return;
@@ -569,47 +563,40 @@ function legacySheet(kind) {
 }
 ['list-actions', 'selected-actions', 'move-copy', 'rename-list', 'create-list', 'delete-list'].forEach(k => { PAGES[k] = () => legacySheet(k); });
 
-/* ---------- Add Products and CSV File review (M-9, M-11): entry-only SKU + Qty rows ---------- */
+/* ---------- Bulk Add and CSV File review (M-9, M-11): entry-only rows ---------- */
 function addRowsToList(list, rows) {
   const ok = rowsToAdd(rows), bad = rowsSummary(rows).bad;
   if (!ok.length) return;
   mergeIntoList(list, ok); commit();
   closeSheet({ msg: `${plural(ok.length, 'item')} added to ${list.name}${bad ? `. ${plural(bad, 'row')} with errors skipped.` : ''}` });
 }
-const rowsHead = (rows, noun) => { const c = rowsSummary(rows); return `<p class="sr-sum">${plural(c.n, noun)}${c.bad ? ` · ${c.bad} need attention` : ''}</p>`; };
 const addFoot = (list, rows) => `<button type="button" class="btn btn-primary btn-block" data-act="to-list" ${rowsToAdd(rows).length ? '' : 'disabled'}>Add to ${esc(list.name)}</button>`;
 
-/* M-8 / M-9 · Add Products (Bulk Add). Entries typed in the box become SKU + Qty rows. Mobile has no Enter by Row. */
+/* Rows sheet: header, file chip and footer stay put, the rows scroll in between */
+const rowsSheet = (title, sub, top, rowsHtml, foot) => sheet(`${sheetHeader(title, sub)}${top}`, `<div class="sr-area">${rowsHtml}</div>`, foot, 'stacked', 'rows-sheet');
+const syncAdd = rows => { const b = $('[data-act="to-list"]'); if (b) b.disabled = !rowsToAdd(rows).length; };
+function wireRows(ed) {
+  app().oninput = e => { ed.input(e); };
+  app().onkeydown = e => { ed.key(e); };
+  app().onchange = e => { ed.change(e); };
+  app().onpaste = e => { ed.paste(e); };
+}
+
+/* M-8 / M-8b / M-9 · Bulk Add: 20 rows, each a term, SKU or UPC plus a quantity. Same drawer as desktop. */
 PAGES['bulk-add'] = () => {
   const list = getList(params.get('list')) || getList('quick-order');
-  let text = '';
-  const rows = [];
-  const ed = rowsEditor({ rows: () => rows, rerender: () => rerender(), onType: () => { const b = $('[data-act="to-list"]'); if (b) b.disabled = !rowsToAdd(rows).length; } });
-  const addEntries = () => {
-    const toks = text.split(/[\s,;]+/).filter(Boolean);
-    if (!toks.length) return;
-    rows.push(...toks.map(t => ({ sku: t.toUpperCase().replace(/^USA-/, ''), qty: '1' }))); text = '';
-    rerender(); $('#bulk').focus();
-  };
-  window.rerender = () => {
-    mount(sheet(sheetHeader(COPY.addProducts, `Adding to ${list.name}`),
-      `<div class="ap-entry">${field({ id: 'bulk', label: 'SKUs or UPCs', placeholder: 'SKUs or UPCs', value: text, clear: true, attrs: 'enterkeyhint="go" autocapitalize="characters"' })}
-         <button type="button" class="btn btn-primary" data-act="add-entries">Add ${ICON.right(18)}</button></div>
-       <p class="detail ap-hint">${esc(COPY.bulkHint)}</p>
-       <div class="sr-area">${rows.length ? `${rowsHead(rows, 'result')}${skuRows(rows)}` : `<div class="empty"><span class="circle"></span><b>${esc(COPY.bulkEmptyTitle)}</b>${esc(COPY.bulkEmptyBody)}</div>`}</div>`,
-      addFoot(list, rows), 'stacked'));
-  };
+  let rows = blankRows(ROWS_PAGE);
+  const ed = rowsEditor({ rows: () => rows, rerender: () => rerender(), minRows: ROWS_PAGE, onType: () => syncAdd(rows) });
+  window.rerender = () => mount(rowsSheet(COPY.bulkAdd, `Adding to ${list.name}`, '',
+    `${rowsIntro()}${skuRows(rows, { suggest: true })}${moreRows(ROWS_PAGE)}`, addFoot(list, rows)));
   rerender();
-  setTimeout(() => $('#bulk').focus(), 210);
-  app().oninput = e => { if (e.target.id === 'bulk') { const had = !!text; text = e.target.value; if (had !== !!text) rerender(); return; } ed.input(e); };
-  app().onkeydown = e => { if (e.target.id === 'bulk' && e.key === 'Enter') { e.preventDefault(); addEntries(); return; } ed.key(e); };
-  app().onchange = e => { ed.change(e); };
+  wireRows(ed);
   app().onclick = e => {
     const t = e.target.closest('[data-act]');
     if (!t || ed.click(t)) return;
     const a = t.dataset.act;
-    if (a === 'clear' && t.dataset.for === 'bulk') { text = ''; rerender(); $('#bulk').focus(); }
-    if (a === 'add-entries') addEntries();
+    if (a === 'rows-more') { rows.push(...blankRows(ROWS_PAGE)); rerender(); $(`#sr-s-${rows.length - ROWS_PAGE}`).focus(); }
+    if (a === 'rows-clear') { rows = blankRows(ROWS_PAGE); rerender(); $('.sr-area').scrollTop = 0; }
     if (a === 'to-list') addRowsToList(list, rows);
   };
 };
@@ -641,31 +628,26 @@ PAGES.upload = () => {
     return;
   }
 
-  /* Review step: the file's rows, the ones that need attention first */
-  const REVIEW_PAGE = 10;
-  const rows = U.rows.map(([raw, q]) => ({ sku: raw.replace(/^USA-/, ''), qty: String(q) }));
-  rows.sort((x, y) => { const ex = rowCheck(x), ey = rowCheck(y); return (ey.skuErr || ey.qtyErr ? 1 : 0) - (ex.skuErr || ex.qtyErr ? 1 : 0); });
-  let more = false;
-  const ed = rowsEditor({ rows: () => rows, rerender: () => rerender(), onType: () => { const b = $('[data-act="to-list"]'); if (b) b.disabled = !rowsToAdd(rows).length; } });
+  /* Review step: the file's rows, 20 at a time */
+  const rows = csvRows();
+  let shown = ROWS_PAGE;
+  const ed = rowsEditor({ rows: () => rows, rerender: () => rerender(), onType: () => syncAdd(rows) });
   window.rerender = () => {
-    const limit = more ? 0 : REVIEW_PAGE;
-    mount(sheet(sheetHeader(COPY.uploadCsv, `Adding to ${list.name} · from ${U.fileName}`),
-      `<div class="title-row"><span class="file-chip">${esc(U.fileName)} · ${plural(U.rows.length, 'row')}</span><span class="grow"></span><button type="button" class="link-btn" data-act="replace">Replace File</button></div>
-       <div class="sr-area">${rows.length ? `${rowsHead(rows, 'row')}${skuRows(rows, { limit })}
-         ${limit && rows.length > limit ? `<button type="button" class="more-link" data-act="review-more">Show ${rows.length - limit} More Rows</button>` : ''}`
-         : `<div class="empty"><b>No rows left</b>Replace the file to start again.</div>`}</div>`,
-      addFoot(list, rows), 'stacked'));
+    const left = rows.length - shown;
+    mount(rowsSheet(COPY.uploadCsv, `Adding to ${list.name}`,
+      `<div class="file-bar"><div class="title-row"><span class="file-chip">${esc(U.fileName)} · ${plural(rows.length, 'row')}</span><span class="grow"></span><button type="button" class="link-btn" data-act="replace">Replace File</button></div></div>`,
+      rows.length ? `${rowsSum(rows)}${skuRows(rows, { limit: shown })}${left > 0 ? moreRows(Math.min(ROWS_PAGE, left)) : ''}`
+        : '<div class="empty"><b>No rows left</b>Replace the file to start again.</div>',
+      addFoot(list, rows)));
   };
   rerender();
-  app().oninput = e => { ed.input(e); };
-  app().onkeydown = e => { ed.key(e); };
-  app().onchange = e => { ed.change(e); };
+  wireRows(ed);
   app().onclick = e => {
     const t = e.target.closest('[data-act]');
     if (!t || ed.click(t)) return;
     const a = t.dataset.act;
     if (a === 'replace') swapSheet(`upload.html?list=${id}&step=choose`);
-    if (a === 'review-more') { more = true; rerender(); }
+    if (a === 'rows-more') { shown += ROWS_PAGE; rerender(); }
     if (a === 'to-list') addRowsToList(list, rows);
   };
 };

@@ -1,6 +1,6 @@
 /* State: persisted in localStorage so it carries across pages and survives refresh.
    Falls back to memory when storage is blocked (some browsers on file://). */
-const STORE_KEY = 'mylists-proto-v4'; // bumped when seed data changes so browsers drop stale state
+const STORE_KEY = 'mylists-proto-v5'; // bumped when seed data changes so browsers drop stale state
 const FLASH_KEY = 'mylists-proto-flash';
 const APPLY_KEY = 'mylists-proto-apply-filters';
 let memoryState = null;
@@ -8,8 +8,6 @@ let memoryState = null;
 function seedState() {
   return {
     bag: DATA.bagCount,
-    pins: {},              // customer lists pinned to the top of My Lists
-    segment: 'cosmoprof',  // 'portal' customers open Add Products on Enter by Row (desktop)
     lists: DATA.lists.map((l, n) => ({
       id: l.id, name: l.name, isDefault: !!l.isDefault, kind: l.isDefault ? 'default' : (l.kind || 'list'), created: DATA.lists.length - n, updated: l.updated || 'Today',
       items: l.items.map(([sku, qty, sel], i) => ({ sku, qty, sel: !!sel, added: l.items.length - i }))
@@ -49,8 +47,6 @@ function resetState() {
 
 let S = loadState();
 if (!S.ba.hidden) S.ba.hidden = {}; // products hidden from Buy Again with its trash
-if (!S.pins) S.pins = {};
-if (!S.segment) S.segment = 'cosmoprof';
 const commit = () => saveState(S);
 
 /* Nothing starts selected: a fresh visit or reload clears every checkbox (list items, Buy Again
@@ -176,14 +172,14 @@ const orderQty = (oid, sku, fallback) => S.ba.orderQty[`${oid}|${sku}`] || fallb
 const overStock = (p, qty) => p.stock != null && qty > p.stock ? COPY.overStock.replace('{n}', p.stock) : '';
 const canBuy = (p, qty) => !(p.oos || p.pab) && !overStock(p, qty);
 
-/* My Lists hub (V2-1, V2-1t, M-1): Quick Order, Favorites and Buy Again are always pinned on top,
-   then any list the customer pinned, then everything else in the chosen sort. */
+/* My Lists hub (V2-1, V2-1t, M-1): Quick Order, Favorites and Buy Again are always on top,
+   then everything else in the chosen sort. Customers can't pin lists in the MVP (wave two, W5). */
 const updKey = s => s === 'Today' ? 9e15 : Date.parse(`${s} 2026`) || 0;
 function hubEntries() {
   const ba = buyAgainProducts().filter(r => !S.ba.hidden[r.sku]).sort((a, b) => b.last.localeCompare(a.last));
   const lastOrder = DATA.orders.map(o => o.date).sort().pop();
   const fromList = l => ({ id: l.id, name: l.name, kind: l.kind || (l.isDefault ? 'default' : 'list'), list: l,
-    pinned: l.isDefault || !!S.pins[l.id], count: l.items.length, created: l.created || 0,
+    pinned: l.isDefault, count: l.items.length, created: l.created || 0,
     meta: `Updated ${l.updated}`, updated: l.updated, upd: updKey(l.updated),
     skus: [...l.items].sort((a, b) => b.added - a.added).map(i => i.sku),
     rows: () => l.items.filter(i => canBuy(product(i.sku), i.qty)).map(i => ({ sku: i.sku, qty: i.qty })) });
@@ -202,6 +198,17 @@ function hubOrder({ q = '', sort = 'recent' } = {}) {
     name: (a, b) => a.name.localeCompare(b.name),
     items: (a, b) => b.count - a.count
   }[sort] || ((a, b) => b.created - a.created);
-  return [...all.filter(e => e.kind === 'default'), ...all.filter(e => e.kind !== 'default' && e.pinned).sort(by), ...all.filter(e => !e.pinned).sort(by)];
+  return [...all.filter(e => e.kind === 'default'), ...all.filter(e => e.kind !== 'default').sort(by)];
 }
-function togglePin(id) { S.pins[id] = !S.pins[id]; if (!S.pins[id]) delete S.pins[id]; commit(); return !!S.pins[id]; }
+
+/* Empty states: "0 items · Created Dec 15" until the first product is added */
+const todayLabel = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const newList = name => ({ id: `${slug(name)}-${Date.now().toString(36).slice(-4)}`, name, isDefault: false, kind: 'list', created: Date.now(), createdOn: todayLabel(), updated: 'Today', items: [] });
+const listMeta = l => `${plural(l.items.length, 'item')} · ${!l.items.length && l.createdOn ? `Created ${l.createdOn}` : `Updated ${l.updated}`}`;
+/* Preview My Lists as a new customer (V2-E1, M-E1). ?state=new removes the sample lists, ?state=sample brings them back. */
+const hasOwnLists = () => S.lists.some(l => !l.isDefault);
+function setSampleLists(on) {
+  S.lists = S.lists.filter(l => l.isDefault).concat(on ? seedState().lists.filter(l => !l.isDefault) : []);
+  commit();
+}
+(function previewState() { const v = new URLSearchParams(location.search).get('state'); if (v === 'new' || v === 'sample') setSampleLists(v === 'sample'); })();

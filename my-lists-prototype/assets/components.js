@@ -31,9 +31,7 @@ const ICON = {
   bagLine: (s = 24) => svg('<path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8M4.5 8h15l-1 13.5h-13z"/>', s, 'stroke-width="1.75"'),
   upload: (s = 20) => svg('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v5.5h16V14"/>', s, 'stroke-width="1.6"'),
   pencil: (s = 20) => svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', s, 'stroke-width="1.6"'),
-  /* Icon Button/Pin: outline when not pinned, filled when pinned */
-  pin: (s = 20) => svg('<path d="M9 3h6M10 3v6.5L6.5 13h11L14 9.5V3M12 13v8"/>', s, 'stroke-width="1.6"'),
-  pinOn: (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6.5L6.5 13h11L14 9.5V3z"/><path d="M12 13v8" fill="none"/></svg>`,
+  info: (s = 18) => svg('<circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.6v.1"/>', s, 'stroke-width="1.75"'),
   grid: (s = 18) => svg('<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>', s, 'stroke-width="1.6"'),
   table: (s = 18) => svg('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14.5h18M9 9v11"/>', s, 'stroke-width="1.6"'),
   more: (s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`
@@ -119,7 +117,9 @@ function mount(html) {
   const a = document.activeElement;
   const id = a && a.id;
   const pos = a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null;
+  const scroller = '.panel-body, .sr-area', top = ($(scroller) || {}).scrollTop || 0; // rows areas keep their place
   $('#app').innerHTML = html;
+  if (top && $(scroller)) $(scroller).scrollTop = top;
   if (id) {
     const el = document.getElementById(id);
     if (el) { el.focus({ preventScroll: true }); if (pos && el.setSelectionRange) try { el.setSelectionRange(pos[0], pos[1]); } catch (e) {} }
@@ -208,7 +208,7 @@ const priceHtml = p => p.was
   : `<span class="price">${money(p.price)} ea</span>`;
 
 /* HF / Item Card/Mobile: checkbox over the thumbnail, heart top right; total and trash on the left,
-   quantity stepper on the right. Also used for Add Products and Upload results.
+   quantity stepper on the right. Also used for Buy Again.
    selectBlocked: blocked items can be selected (list pages, for delete). */
 function itemCard(p, { key, qty, sel, extra, trash = true, selectBlocked = false }) {
   const b = blocked(p), canSel = !b || selectBlocked;
@@ -271,58 +271,173 @@ function chipsRow(filters, shown, total) {
   return `<div class="chips-row">${chips}<button type="button" class="clear-all" data-act="clear-filters">Clear All</button></div>`;
 }
 
-/* ---------- SKU + Qty rows (Figma: Add Products, CSV File review and Enter by Row drawers) ----------
-   The drawers are entry-only: each row is { sku, qty } as typed. Errors show under the row:
-   an unknown SKU/UPC on the SKU field, more than the stock on hand on the Qty field. */
+/* Empty states (Figma V2-E1 to V2-E3, M-E1 to M-E3) */
+const emptyBox = (title, body, actions) => `<div class="empty-box"><h2>${esc(title)}</h2><p>${esc(body)}</p><div class="eb-actions">${actions}</div></div>`;
+const addButtons = () => `<button type="button" class="btn btn-secondary" data-act="upload">${ICON.upload(20)}${esc(COPY.uploadCsv)}</button><button type="button" class="btn btn-secondary" data-act="bulk">${ICON.plus(20)}${esc(COPY.bulkAdd)}</button>`;
+const createButton = () => `<button type="button" class="btn btn-primary" data-act="create">${ICON.plus(20)}${esc(COPY.createList)}</button>`;
+const noListsMatch = q => emptyBox(COPY.emptySearchTitle.replace('{q}', () => q.trim()), COPY.emptySearchBody, '<button type="button" class="btn btn-secondary" data-act="clear-search">Clear Search</button>');
+
+/* ---------- Rows (Figma: Bulk Add V2-B1 / V2-B1b / V2-B2, M-8 / M-8b / M-9, and CSV File review) ----------
+   The drawers are entry-only: each row is { sku, qty, pick }. "sku" is the text in the field; "pick" is the
+   product chosen from the suggestions. Errors show under the row: an unknown SKU/UPC on the first field,
+   more than the stock on hand on the Qty field. */
+const ROWS_PAGE = 20;
+const cap = p => p.meta.split('·')[0].trim();
+const nameTwins = {};
+Object.values(DATA.catalog).forEach(p => { const k = p.brand + p.name; nameTwins[k] = (nameTwins[k] || 0) + 1; });
+const shadeOf = p => nameTwins[p.brand + p.name] > 1 ? ' ' + cap(p) : ''; // same name in several shades: say which one
+const rowLabel = p => `${p.brand} - ${p.name}${shadeOf(p)}`;
+const isCode = t => /^(USA-?)?\d{3,}$/i.test(t.trim());
 function resolveSku(raw) {
   const t = String(raw).trim().toUpperCase();
   if (!t) return { error: DATA.invalidMessage };
-  const full = t.startsWith('USA-') ? t : 'USA-' + t;
+  const full = t.startsWith('USA-') ? t : 'USA-' + t.replace(/^USA/, '');
   if (DATA.errors[full]) return { error: DATA.errors[full] };
   if (DATA.catalog[full]) return { sku: full };
-  return { error: DATA.invalidMessage };
+  const named = Object.values(DATA.catalog).find(p => rowLabel(p).toUpperCase() === t);
+  return named ? { sku: named.sku } : { error: DATA.invalidMessage };
 }
-const SR = { placeholder: 'e.g., 123456' };
 const blankRows = n => Array.from({ length: n }, () => ({ sku: '', qty: '' }));
 function rowCheck(r) {
   if (!r.sku.trim()) return {};
-  const x = resolveSku(r.sku);
+  const x = r.pick ? { sku: r.pick } : resolveSku(r.sku);
   if (x.error) return { skuErr: x.error };
   const q = overStock(product(x.sku), parseInt(r.qty, 10) || 1);
   return q ? { sku: x.sku, qtyErr: q } : { sku: x.sku };
 }
 const rowsSummary = rows => { const f = rows.filter(r => r.sku.trim()); return { n: f.length, bad: f.filter(r => { const e = rowCheck(r); return e.skuErr || e.qtyErr; }).length }; };
 const rowsToAdd = rows => rows.map(r => ({ r, e: rowCheck(r) })).filter(x => x.e.sku && !x.e.qtyErr).map(x => ({ sku: x.e.sku, qty: clampQty(parseInt(x.r.qty, 10) || 1) }));
-function skuRows(rows, { limit } = {}) {
+const csvRows = () => DATA.upload.rows.map(([raw, q]) => ({ sku: raw, qty: String(q) }));
+const rowsSum = rows => { const c = rowsSummary(rows); return `<p class="sr-sum">${ICON.info(18)}${plural(c.n, 'row')}${c.bad ? ` · ${c.bad} need attention` : ''}</p>`; };
+const rowsIntro = () => `<div class="sr-intro"><span>${esc(COPY.rowsHint)}</span><button type="button" class="clear-all" data-act="rows-clear">Clear All</button></div>`;
+const moreRows = n => `<button type="button" class="link-btn sr-more" data-act="rows-more">Show ${n} More Rows</button>`;
+function skuRows(rows, { limit, suggest = false } = {}) {
   const shown = limit ? rows.slice(0, limit) : rows;
-  return `<div class="sr-cols" aria-hidden="true"><span>SKU or UPC</span><span>Qty</span><span></span></div>
+  const label = suggest ? COPY.rowsLabel : 'SKU or UPC';
+  return `<div class="sr-cols" aria-hidden="true"><span>${esc(label)}</span><span>Qty</span><span></span></div>
     ${shown.map((r, i) => { const e = rowCheck(r), msg = e.skuErr || e.qtyErr; return `<div class="sr-row">
-      <span class="sr-sku"><input id="sr-s-${i}" class="${e.skuErr ? 'err' : ''}" data-sr="sku" data-i="${i}" value="${esc(r.sku)}" placeholder="${SR.placeholder}" autocomplete="off" autocapitalize="characters" enterkeyhint="next" aria-label="Row ${i + 1} SKU or UPC" ${e.skuErr ? `aria-invalid="true" aria-describedby="sr-m-${i}"` : ''}>
+      <span class="sr-sku"><input id="sr-s-${i}" class="${e.skuErr ? 'err' : ''}" data-sr="sku" data-i="${i}" value="${esc(r.sku)}" placeholder="${esc(suggest ? COPY.rowsPlaceholder : 'SKU or UPC')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Row ${i + 1} ${esc(label)}" ${suggest ? 'data-suggest="1" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sr-sg"' : ''} ${e.skuErr ? `aria-invalid="true" aria-describedby="sr-m-${i}"` : ''}>
         <button type="button" class="sr-x" tabindex="-1" data-act="sr-x" data-i="${i}" aria-label="Clear row ${i + 1}">${ICON.close(16)}</button></span>
       <input id="sr-q-${i}" class="sr-qty${e.qtyErr ? ' err' : ''}" data-sr="qty" data-i="${i}" value="${esc(r.qty)}" inputmode="numeric" autocomplete="off" enterkeyhint="next" aria-label="Row ${i + 1} quantity" ${e.qtyErr ? `aria-invalid="true" aria-describedby="sr-m-${i}"` : ''}>
-      <button type="button" class="trash" tabindex="-1" data-act="sr-del" data-i="${i}" aria-label="Delete row ${i + 1}">${ICON.trash()}</button>
+      <button type="button" class="trash" id="sr-d-${i}" data-act="sr-del" data-i="${i}" aria-label="Delete row ${i + 1}">${ICON.trash()}</button>
       ${msg ? `<span class="sr-msg" id="sr-m-${i}">${ICON.alert()}<span>${esc(msg)}</span></span>` : ''}
     </div>`; }).join('')}`;
 }
+
+/* ---------- Suggestions under a row's first field (dev note "Using the typeahead fields") ----------
+   2+ characters show up to 9 products, typed text regular and the completion bold. Every suggestion is one
+   variant SKU, never a master. A typed SKU or UPC skips the list. */
+const SG = { input: null, items: [], hi: 0, onPick: null };
+const sgTerm = p => `${p.brand} ${p.name}${shadeOf(p)}`.toLowerCase();
+const sgWords = q => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+function sgFind(q) {
+  if (q.trim().length < 2 || isCode(q)) return [];
+  const words = sgWords(q), start = words.join(' '), all = Object.values(DATA.catalog).map(p => ({ p, term: sgTerm(p) }));
+  const hit = (x, ws) => ws.every(w => x.term.split(/[\s-]+/).some(t => t.startsWith(w)) || x.term.includes(' ' + w));
+  const exact = all.filter(x => hit(x, words)).sort((a, b) => b.term.startsWith(start) - a.term.startsWith(start));
+  // Like site search: once the last word is being typed, related products fill the rest of the list
+  const related = exact.length && words.length > 1 ? all.filter(x => !exact.includes(x) && hit(x, words.slice(0, -1))) : [];
+  return [...exact, ...related.map(x => ({ ...x, related: true }))].slice(0, 9);
+}
+function sgLabel(x, q) {
+  if (x.related) return `<b>${esc(x.term)}</b>`;
+  const left = sgWords(q);
+  return x.term.split(' ').map(w => {
+    const i = left.findIndex(t => w.startsWith(t));
+    if (i < 0) return `<b>${esc(w)}</b>`;
+    const t = left.splice(i, 1)[0];
+    return esc(t) + (w.length > t.length ? `<b>${esc(w.slice(t.length))}</b>` : '');
+  }).join(' ');
+}
+function sgClose() {
+  const el = $('#sr-sg'); if (el) el.remove();
+  if (SG.input) { SG.input.setAttribute('aria-expanded', 'false'); SG.input.removeAttribute('aria-activedescendant'); }
+  SG.input = null; SG.items = [];
+}
+function sgMark(hi) {
+  SG.hi = hi;
+  document.querySelectorAll('#sr-sg [role="option"]').forEach((o, i) => { o.setAttribute('aria-selected', String(i === hi)); if (i === hi) o.scrollIntoView({ block: 'nearest' }); });
+  SG.input.setAttribute('aria-activedescendant', `sg-${hi}`);
+}
+function sgOpen(input, onPick) {
+  const items = sgFind(input.value);
+  sgClose();
+  if (!items.length) return;
+  Object.assign(SG, { input, items, onPick });
+  input.parentElement.insertAdjacentHTML('beforeend', `<div id="sr-sg" class="sr-sg" role="listbox" aria-label="Suggestions">${items.map((x, i) => `<div id="sg-${i}" role="option" data-sg="${i}">${sgLabel(x, input.value)}</div>`).join('')}</div>`);
+  input.setAttribute('aria-expanded', 'true');
+  $('#sr-sg').scrollIntoView({ block: 'nearest' });
+  sgMark(0);
+}
+const sgPick = i => { const x = SG.items[i], done = SG.onPick; sgClose(); if (x && done) done(x.p); };
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#sr-sg')) e.preventDefault(); }, true);
+document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('#sr-sg')) e.preventDefault(); }, true); // keeps the field focused
+document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('[data-sg]'); if (o) { e.stopPropagation(); sgPick(+o.dataset.sg); } }, true);
+document.addEventListener('pointermove', e => { const o = e.target.closest && e.target.closest('[data-sg]'); if (o && SG.input && +o.dataset.sg !== SG.hi) sgMark(+o.dataset.sg); });
+document.addEventListener('focusout', e => { if (SG.input && e.target === SG.input) sgClose(); });
+document.addEventListener('keydown', e => {
+  if (!SG.input || e.target !== SG.input) return;
+  const n = SG.items.length;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sgMark((SG.hi + (e.key === 'ArrowDown' ? 1 : n - 1)) % n); }
+  else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); sgPick(SG.hi); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); sgClose(); } // the drawer stays open
+}, true);
+
 /* Wire a row editor. o = { rows: () => array, rerender, minRows } */
 function rowsEditor(o) {
+  /* Several SKUs or UPCs in one field, separated by commas or spaces, spread over the rows below */
+  function split(i, text) {
+    const toks = text.split(/[\s,;]+/).filter(Boolean), rows = o.rows();
+    if (toks.length < 2 || !toks.every(isCode)) return false;
+    let at = i;
+    toks.forEach((t, n) => {
+      if (n) { at++; while (rows[at] && rows[at].sku.trim()) at++; }
+      const keep = rows[at] && rows[at].qty;
+      rows[at] = { sku: t.toUpperCase(), qty: keep || '1' };
+    });
+    o.rerender();
+    const f = $(`#sr-q-${at}`); if (f) f.focus();
+    return true;
+  }
   return {
     click(t) {
       const a = t.dataset.act, i = +t.dataset.i, rows = o.rows();
-      if (a === 'sr-x') { rows[i].sku = ''; o.rerender(); $(`#sr-s-${i}`).focus(); return true; }
-      if (a === 'sr-del') { rows.splice(i, 1); const m = typeof o.minRows === 'function' ? o.minRows() : o.minRows; if (m && rows.length < m) rows.push(...blankRows(1)); o.rerender(); return true; }
+      if (a === 'sr-x') { Object.assign(rows[i], { sku: '', pick: null }); sgClose(); o.rerender(); $(`#sr-s-${i}`).focus(); return true; }
+      if (a === 'sr-del') {
+        rows.splice(i, 1); if (o.minRows && rows.length < o.minRows) rows.push(...blankRows(1));
+        o.rerender(); const n = $(`#sr-d-${i}`) || $(`#sr-d-${i - 1}`); if (n) n.focus({ preventScroll: true });
+        return true;
+      }
       return false;
     },
     input(e) {
       const k = e.target.dataset && e.target.dataset.sr; if (!k) return false;
-      const r = o.rows()[+e.target.dataset.i];
+      const i = +e.target.dataset.i, r = o.rows()[i];
       if (k === 'qty') { const v = e.target.value.replace(/\D/g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; r.qty = v; }
-      else r.sku = e.target.value;
+      else {
+        r.sku = e.target.value; r.pick = null;
+        if (e.target.dataset.suggest) sgOpen(e.target, p => { Object.assign(r, { sku: rowLabel(p), pick: p.sku }); o.rerender(); const q = $(`#sr-q-${i}`); q.focus(); q.select(); });
+      }
       if (o.onType) o.onType();
       return true;
     },
-    change(e) { if (e.target.dataset && e.target.dataset.sr) { setTimeout(o.rerender, 0); return true; } return false; }, // after focus moves on, so Tab isn't lost
-    key(e) { // Enter moves on like Tab: SKU > Qty > next row
+    paste(e) {
+      if (!e.target.dataset || e.target.dataset.sr !== 'sku' || !e.clipboardData) return false;
+      if (!split(+e.target.dataset.i, e.clipboardData.getData('text'))) return false;
+      e.preventDefault(); return true;
+    },
+    change(e) { // after focus moves on, so Tab isn't lost
+      const k = e.target.dataset && e.target.dataset.sr; if (!k) return false;
+      const i = +e.target.dataset.i, v = e.target.value;
+      setTimeout(() => {
+        if (k === 'sku' && split(i, v)) return;
+        const f = document.activeElement; // already typing in the next field: its own change event re-renders
+        if (f && f.dataset.sr && f.value !== f.defaultValue) return;
+        o.rerender();
+      }, 0);
+      return true;
+    },
+    key(e) { // Enter moves on like Tab: first field > Qty > next row
       const k = e.target.dataset && e.target.dataset.sr; if (!k || e.key !== 'Enter') return false;
       e.preventDefault();
       const i = +e.target.dataset.i, n = $(k === 'sku' ? `#sr-q-${i}` : `#sr-s-${i + 1}`);

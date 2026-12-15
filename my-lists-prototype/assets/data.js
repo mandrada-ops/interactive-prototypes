@@ -10,11 +10,13 @@ const CATALOG_ROWS = [
   ['USA-486170','Schwarzkopf Professional','IGORA Royal Permanent Color Creme','7-0 · 60 ml',9.20,0,'Permanent Color','IGORA Royal','Gray Coverage','Blonde',5],
   ['USA-486900','Schwarzkopf Professional','IGORA Vibrance 9.5-1 Cendré Toner','60 ml',10.25,0,'Demi-Permanent Color','IGORA Vibrance','Toning','Blonde',4],
   ['USA-486950','Schwarzkopf Professional','IGORA Royal Oil Developer 20 Vol','33.8 fl oz',15.75,0,'Developer','IGORA Royal','','',4],
+  ['USA-486161','Schwarzkopf Professional','IGORA Royal Permanent Color Creme','5-0 · 60 ml',9.20,0,'Permanent Color','IGORA Royal','Gray Coverage','Brown',5],
   ['USA-049301','Virtue','Recovery Shampoo','8 fl oz',22.00,0,'Shampoo','Recovery','Repair','',5],
   ['USA-049302','Virtue','Recovery Conditioner','8 fl oz',24.00,0,'Conditioner','Recovery','Repair','',5],
   ['USA-049310','Virtue','Restorative Treatment Mask','5 oz',48.00,0,'Treatment','Recovery','Repair','',5],
   ['USA-819886','Wella','Koleston Perfect 8/03 Light Blonde Natural Gold','2 oz',12.26,0,'Permanent Color','Koleston Perfect','Gray Coverage','Blonde',4],
   ['USA-819881','Wella','Koleston Perfect 8/1 Light Ash Blonde','2 oz',12.26,0,'Permanent Color','Koleston Perfect','Gray Coverage','Blonde',4],
+  ['USA-819887','Wella','Koleston Perfect 9/03 Very Light Blonde Natural Gold','2 oz',12.26,0,'Permanent Color','Koleston Perfect','Gray Coverage','Blonde',4],
   ['USA-819843','Wella','Koleston Perfect 8/43 Light Red Gold Blonde','2 oz',12.26,1,'Permanent Color','Koleston Perfect','Gray Coverage','Red',4],
   ['USA-819900','Wella','Welloxon Perfect 20 Vol Developer','33.8 fl oz',14.20,0,'Developer','Koleston Perfect','','',4],
   ['USA-820110','Wella','Blondor Multi Blonde Lightening Powder','800 g',46.50,0,'Lightener','Blondor','Lift','',5],
@@ -25,6 +27,7 @@ const CATALOG_ROWS = [
   ['USA-039129','GIBS Grooming','Styling Texture Powder','1 oz',6.30,1,'Styling','Grooming','Volume','',4],
   ['USA-338313','Framesi','Color Lover Curl Define Conditioner','1 L',23.59,0,'Conditioner','Color Lover','Color Protect','',4],
   ['USA-015601','Framesi','FramColor 2001 10.00 Ultra Light Blonde','2 fl oz',10.69,0,'Permanent Color','FramColor 2001','Gray Coverage','Blonde',4],
+  ['USA-015602','Framesi','FramColor 2001 9.00 Very Light Blonde','2 fl oz',10.69,0,'Permanent Color','FramColor 2001','Gray Coverage','Blonde',4],
   ['USA-338400','Framesi','Morphosis Repair Rich Treatment','6.8 fl oz',29.50,0,'Treatment','Morphosis','Repair','',4],
   ['USA-777104','Malibu C','Blondes Wellness Remedy 12 Piece Box','12 ct',24.59,0,'Treatment','Wellness Remedy','Brightening','',5],
   ['USA-777106','Malibu C','Scalp Therapy Treatment Box','12 ct',27.99,0,'Treatment','Wellness Remedy','Scalp Care','',5],
@@ -55,7 +58,7 @@ const DATA = {
   /* Production error cases for Bulk Add and Upload. Use these exactly. */
   errors: {
     'USA-4860': 'Item is not currently available in your location.',
-    'USA-549301': 'The SKU/UPC is not valid. Update with a valid SKU/UPC.'
+    'USA-999999': 'The SKU/UPC is not valid. Update with a valid SKU/UPC.'
   },
   invalidMessage: 'The SKU/UPC is not valid. Update with a valid SKU/UPC.',
 
@@ -125,16 +128,19 @@ const DATA = {
     { id:'660922310', date:'2026-06-04', items:[['USA-486113',3],['USA-015601',2],['USA-777104',1],['USA-045020',1]] }
   ],
 
-  /* Upload a file · simulated monthly-restock.csv (17 rows). Row tuple: [sku or UPC, qty]. */
+  /* Upload a file · simulated monthly-restock.csv (45 rows, 3 need attention). Row tuple: [sku or UPC, qty]. */
   upload: {
     fileName: 'monthly-restock.csv',
     fileSize: '1.2 KB',
     rows: [
-      ['USA-486160',5],['USA-486113',3],['USA-486146',1],['USA-486170',2],['USA-049301',1],['USA-049302',1],
-      ['USA-4860',2],
-      ['USA-819886',30],['USA-819881',1],['USA-045020',2],['USA-045030',1],
-      ['USA-549301',3],
-      ['USA-338313',3],['USA-015601',2],['USA-777104',6],['USA-777106',2],['USA-820110',2]
+      ['USA-999999',10],['USA-999999',10],['USA-486160',10],['USA-049301',4],['USA-819886',30],
+      ['USA-045020',2],['USA-777104',1],['USA-338313',3],['USA-777106',6],['USA-015601',2],['USA-039129',1],
+      ['USA-639202',5],['USA-486161',2],['USA-819887',3],['USA-015602',2],['USA-486113',4],['USA-486146',2],
+      ['USA-486170',3],['USA-486900',2],['USA-486950',1],['USA-049302',2],['USA-049310',1],['USA-819881',2],
+      ['USA-819843',1],['USA-819900',1],['USA-820110',2],['USA-045030',2],['USA-045003',4],['USA-045006',2],
+      ['USA-338400',1],['USA-777110',2],['USA-777200',3],['USA-639210',2],['USA-639300',4],['USA-031483',1],
+      ['USA-040161',3],['USA-040170',3],['USA-040190',1],['USA-210500',2],['USA-210510',2],['USA-210620',3],
+      ['USA-305020',2],['USA-305110',2],['USA-501020',1],['USA-501300',1]
     ]
   },
 
@@ -148,6 +154,7 @@ DATA.images = {
   'USA-486113': 'assets/img/033930.jpg',
   'USA-486146': 'assets/img/033930.jpg',
   'USA-486170': 'assets/img/033930.jpg',
+  'USA-486161': 'assets/img/033930.jpg',
   'USA-486900': 'assets/img/037527.jpg',
   'USA-486950': 'assets/img/485231.jpg',
   'USA-049301': 'assets/img/049301.jpg',
@@ -155,6 +162,7 @@ DATA.images = {
   'USA-049310': 'assets/img/049311.jpg',
   'USA-819886': 'assets/img/041274.jpg',
   'USA-819881': 'assets/img/041274.jpg',
+  'USA-819887': 'assets/img/041274.jpg',
   'USA-819843': 'assets/img/041274.jpg',
   'USA-819900': 'assets/img/819756.jpg',
   'USA-820110': 'assets/img/815700.jpg',
@@ -165,6 +173,7 @@ DATA.images = {
   'USA-039129': 'assets/img/039129.jpg',
   'USA-338313': 'assets/img/338312.jpg',
   'USA-015601': 'assets/img/337451.jpg',
+  'USA-015602': 'assets/img/337451.jpg',
   'USA-338400': 'assets/img/036550.jpg',
   'USA-777104': 'assets/img/777104.jpg',
   'USA-777106': 'assets/img/777106.jpg',
@@ -190,9 +199,10 @@ DATA.images = {
 const COPY = {
   wordmark: 'BEAUTY PRO',
   userName: 'Jenny',
-  addProducts: 'Add Products',
+  bulkAdd: 'Bulk Add',
   uploadCsv: 'CSV File',
   orderHistory: 'Order History',
+  pastOrders: 'Past Orders',
   hubTitle: 'My Lists',
   hubSubtitle: 'Reorder fast from your lists, your past purchases or a file.',
   defaultTag: 'Default list',
@@ -213,7 +223,9 @@ const COPY = {
   brandNotAvailable: 'Brand not available',
   nameHelp: 'Up to 40 characters.',
   nameTaken: 'You already have a list named "{name}". Try a different name.',
-  enterByRowHint: 'Enter one SKU or UPC per row.',
+  rowsHint: 'Enter one Term, SKU or UPC per row.',
+  rowsLabel: 'Term, SKU or UPC',
+  rowsPlaceholder: 'Search by Term, UPC, or SKU',
   overStock: 'Units requested exceed stock on hand ({n} available).',
   hubSearchLabel: 'Search your lists',
   hubSorts: [['recent','Recently added'],['updated','Recently updated'],['name','Name A to Z'],['items','Most items']],
@@ -225,15 +237,22 @@ const COPY = {
   orderSorts: [['newest','Newest first'],['oldest','Oldest first'],['total-desc','Order total high to low'],['total-asc','Order total low to high']],
   productSorts: [['recent','Most recently bought'],['often','Most often bought'],['name','Name A to Z'],['price-asc','Price low to high']],
   filterGroups: [['brand','Brand'],['rating','Customer Rating'],['line','Product Line'],['type','Type'],['benefit','Benefit']],
-  bulkHint: 'Separate SKUs or UPCs with commas or spaces to add several at once.',
-  bulkEmptyTitle: 'Your items will show up here',
-  bulkEmptyBody: 'Enter at least one SKU or UPC to start.',
+  /* Empty states (V2-E1 to V2-E3, M-E1 to M-E3): desktop and mobile bodies differ slightly */
+  createList: 'Create New List',
+  emptyHubTitle: 'Create your first list',
+  emptyHubBody: 'Group the products you reorder most, like a weekly color bar or a back bar restock.',
+  emptyHubBodyMobile: 'Group the products you reorder most, like a weekly color bar.',
+  emptyListTitle: 'This list is empty',
+  emptyListBody: 'Add products by product name, SKU or UPC, or upload a CSV file with up to 200 lines.',
+  emptyListBodyMobile: 'Add products by product name, SKU or UPC, or upload a CSV file.',
+  emptySearchTitle: 'No lists match "{q}"',
+  emptySearchBody: 'Check the spelling, or search by another list name.',
   uploadRules: ['CSV file, up to 200 lines and 100 KB','Two columns: SKU or UPC, and Quantity','Keep the header row from the template'],
   templateLink: 'Download the Template (CSV)',
   templateToast: 'Template downloaded'
 };
 
-/* Path-restricted brands (PAB). Known only once an item is on a list, so the Add Products and Upload
+/* Path-restricted brands (PAB). Known only once an item is on a list, so the Bulk Add and Upload
    sheets never show it. On list pages the row gets the tan "Brand not available" warning, never red. */
 DATA.pab = ['USA-045020'];
 DATA.pab.forEach(sku => { if (DATA.catalog[sku]) DATA.catalog[sku].pab = true; });
