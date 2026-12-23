@@ -48,7 +48,7 @@ Saves stay in the browser and are separate from the My Lists prototype. The logi
 - `my-lists-prototype/MY_LISTS_MOBILE_PROTOTYPE.md`: mobile handoff and specification
 - `my-lists-prototype/assets/`: My Lists styles, seed data, state, components and app behavior
 
-Open the published [mobile prototype](https://mandrada-ops.github.io/my-lists-prototypes/my-lists-prototype/hub.html), or serve the repository root locally (not the `my-lists-prototype` folder, which would leave out `shared/`):
+Open the published [mobile prototype](https://mandrada-ops.github.io/interactive-prototypes/my-lists-prototype/hub.html), or serve the repository root locally (not the `my-lists-prototype` folder, which would leave out `shared/`):
 
 ```bash
 python3 -m http.server 8000
@@ -66,4 +66,4 @@ The desktop views are separate prototype pages that share the mobile prototype's
 - `my-lists-prototype/desktop-list.html`: desktop list detail
 - `my-lists-prototype/desktop-buy-again.html`: desktop Buy Again
 
-Open the published [desktop hub](https://mandrada-ops.github.io/my-lists-prototypes/my-lists-prototype/desktop.html), or visit `http://localhost:8000/my-lists-prototype/desktop.html` when serving locally.
+Open the published [desktop hub](https://mandrada-ops.github.io/interactive-prototypes/my-lists-prototype/desktop.html), or visit `http://localhost:8000/my-lists-prototype/desktop.html` when serving locally.
