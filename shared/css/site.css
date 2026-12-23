@@ -1,0 +1,93 @@
+/* CosmoProf site header and footer, shared by every prototype that shows a full store page.
+   Load after components.css. Markup comes from ../js/site.js.
+   Sizes: mobile up to 767px, tablet 768 to 991px, small desktop 992 to 1199px, desktop from 1200px.
+   Small desktop matches cosmoprofbeauty.com: a 930px header over 886px of content, both centered, with four 203.5px product columns. */
+.site-bar { background: var(--ink); color: var(--white); display: flex; align-items: center; gap: 48px; padding: 24px 64px; }
+.site-bar a { text-decoration: none; }
+.site-bar img, .site-strip img { display: block; flex: none; }
+.site-menu { display: none; width: 32px; height: 32px; }
+.site-logo { display: block; }
+.site-search { flex: 1; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--white); border: 1px solid var(--divider); border-radius: var(--r-control); color: var(--ink); }
+.site-search input { flex: 1; border: 0; outline: 0; background: none; font-size: 16px; line-height: 20px; }
+.site-search input::placeholder { color: var(--text-3); opacity: 1; }
+.site-search:focus-within { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--white); }
+.site-bar :focus-visible { outline-color: var(--white); }
+.site-search input:focus-visible { outline: 0; }
+.site-addresses { display: flex; align-items: center; gap: 24px; }
+.site-address .k { display: flex; align-items: center; gap: 4px; font-size: 14px; line-height: 16px; font-weight: 500; color: #B1B1B1; }
+.site-address .v { font-size: 16px; line-height: 20px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.site-find { display: flex; align-items: center; gap: 4px; font-weight: 500; text-decoration: underline !important; text-underline-offset: 2px; white-space: nowrap; }
+.site-actions { display: flex; align-items: center; gap: 16px; }
+.site-action { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; line-height: 16px; font-weight: 500; color: #B1B1B1; white-space: nowrap; }
+.site-action b { font-weight: 500; color: var(--white); }
+.site-action .ic { position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.site-action .n { position: absolute; left: 0; right: 0; top: 16px; font-size: 10px; line-height: 10px; text-align: center; color: var(--ink); }
+.site-nav { display: flex; justify-content: center; gap: 40px; padding: 7px 64px 8px; border-bottom: 1px solid var(--medium); background: var(--white); }
+.site-nav a { text-decoration: none; white-space: nowrap; }
+.site-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.site-strip, .site-search-row { display: none; }
+
+.site-footer { background: var(--ink); color: #B1B1B1; margin-top: 48px; }
+.site-footer a { text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.site-footer :focus-visible { outline-color: var(--white); }
+.site-footer h2 { margin: 0 0 16px; font: 700 16px/24px var(--font); color: #E6E6E6; }
+.site-sections { display: grid; grid-template-columns: 426px repeat(3, auto); justify-content: space-between; gap: 32px; padding: 48px 64px; }
+.site-sections ul { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 16px; }
+.site-stay { display: grid; gap: 24px; align-content: start; }
+.site-social { display: flex; gap: 12px; opacity: .5; }
+.site-stores { display: flex; gap: 16px; }
+.site-gplay { width: 133px; height: 40px; overflow: hidden; position: relative; }
+.site-gplay img { position: absolute; left: -7.08%; top: -24.12%; width: 114.34%; height: 147.06%; }
+.site-appstore { position: relative; width: 120px; height: 40px; }
+.site-appstore img { position: absolute; }
+.site-subscribe { display: flex; gap: 8px; max-width: 369px; padding: 16px 0; }
+.site-subscribe input { flex: 1; height: 36px; border: 1px solid var(--border-dark); border-radius: var(--r-control); padding: 0 8px; background: var(--white); color: var(--ink); }
+.site-subscribe input::placeholder { color: var(--text-3); opacity: 1; }
+.site-subscribe button { height: 36px; padding: 0 16px; border: 1px solid var(--white); border-radius: var(--r-control); color: var(--white); font-weight: 500; }
+.site-card { display: flex; border: 1px solid var(--divider); border-radius: var(--r-card); overflow: hidden; }
+.site-card p { flex: 1; margin: 0; padding: 16px 24px; align-self: center; }
+.site-card b { color: var(--white); }
+.site-card .art { position: relative; width: 200px; height: 144px; overflow: hidden; flex: none; }
+.site-card .art img:first-child { position: absolute; left: -10px; top: -14px; transform: scaleX(-1); }
+.site-card .art img:last-child { position: absolute; left: 10px; top: 16px; width: 174px; height: 116px; object-fit: cover; }
+.site-foot { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 20px 64px; font-size: 14px; line-height: 16px; }
+.site-foot span:first-child { font-weight: 500; }
+
+@media (max-width: 1199px) {
+  .site-bar { padding: 24px max(23px, calc(50% - 465px)); gap: 24px; }
+  .site-addresses { gap: 12px; }
+  .site-address .v { font-size: 14px; }
+  .site-actions { gap: 12px; }
+  .site-nav { gap: 32px; padding: 7px 0 8px; }
+  .site-sections { grid-template-columns: repeat(3, auto); padding: 48px max(40px, calc(50% - 443px)); }
+  .site-stay { grid-column: 1 / -1; }
+}
+@media (max-width: 991px) {
+  .site-bar { padding: 24px 16px; gap: 40px; }
+  .site-address .v { font-size: 16px; }
+  .site-actions { gap: 16px; }
+  .site-bar .left { display: flex; align-items: center; gap: 16px; }
+  .site-menu { display: block; }
+  .site-addresses, .site-bar .site-find, .site-nav { display: none; }
+  .site-action { font-size: 12px; line-height: 14px; }
+  .site-strip { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 7px 8px; border: 1px solid var(--divider); min-height: 57px; }
+  .site-strip .site-address { display: flex; align-items: center; gap: 4px; }
+  .site-strip .site-address .k { color: var(--text-3); }
+}
+@media (max-width: 767px) {
+  .site-bar { height: 64px; padding: 0 19px 0 16px; gap: 8px; justify-content: space-between; }
+  .site-bar .left { gap: 15px; }
+  .site-bar .site-search, .site-action .t, .site-strip { display: none; }
+  .site-actions { gap: 8px; }
+  .site-search-row { display: block; padding: 16px; border: 1px solid var(--divider); }
+  .site-search-row .site-search { border-color: var(--text-3); height: 38px; }
+  .site-sections { grid-template-columns: 1fr; gap: 8px; padding: 32px 16px; }
+  .site-card .art { width: 150px; }
+  .site-card .art img:last-child { width: 130px; height: 87px; top: 28px; }
+  .site-card p { padding: 16px; }
+  .site-foot { padding: 20px 16px; flex-wrap: wrap; }
+}
+/* The exported pin is white and the exported truck is black: flip the one that would disappear */
+.site-bar .site-address img[src*="truck"], .site-strip .site-address img[src*="store"] { filter: invert(1); }
+.site-strip a { text-decoration: none; }

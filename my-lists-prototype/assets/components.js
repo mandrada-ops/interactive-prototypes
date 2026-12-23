@@ -3,7 +3,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', 
 const $ = (s, root = document) => root.querySelector(s);
 const params = new URLSearchParams(location.search);
 
-/* Icons (same shapes as assets/icons.svg, inlined so file:// works everywhere) */
+/* Icons (same shapes as shared/icons/icons.svg, inlined so file:// works everywhere) */
 const svg = (d, size = 20, extra = '') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 const ICON = {
   down: (s = 18) => svg('<path d="m6 9 6 6 6-6"/>', s),
@@ -25,7 +25,7 @@ const ICON = {
   heart: (s = 24) => svg('<path d="M12 20.5s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6.1-8 11-8 11z"/>', s, 'stroke-width="1.6"'),
   heartOn: (s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6.1-8 11-8 11z"/></svg>`,
   /* Black Label ••• is the vertical ellipsis */
-  /* Quick Order (Figma list-card icon, same paths as assets/icons/quick-order.svg). Inline so it renders everywhere,
+  /* Quick Order (Figma list-card icon, same paths as ../shared/icons/quick-order.svg). Inline so it renders everywhere,
      file:// included, and follows the text color (white in the header). */
   quickOrder: (s = 24) => `<svg class="ico-quick" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.86127 4.32645C4.86127 3.59387 5.45515 3 6.18773 3H16.9306C17.6632 3 18.2571 3.59387 18.2571 4.32646V20.244C18.2571 20.9765 17.6632 21.5704 16.9306 21.5704H6.18773C5.45515 21.5704 4.86127 20.9765 4.86127 20.244V4.32645Z" stroke="currentColor" stroke-width="1.67"/><path d="M15.9272 5.25481H7.08413C6.83993 5.25481 6.64197 5.45277 6.64197 5.69696C6.64197 5.94116 6.83993 6.13911 7.08413 6.13911H15.9272C16.1714 6.13911 16.3693 5.94116 16.3693 5.69696C16.3693 5.45277 16.1714 5.25481 15.9272 5.25481Z" fill="currentColor"/><path d="M15.9272 7.90773H7.08413C6.83993 7.90773 6.64197 8.10569 6.64197 8.34988C6.64197 8.59408 6.83993 8.79203 7.08413 8.79203H15.9272C16.1714 8.79203 16.3693 8.59408 16.3693 8.34988C16.3693 8.10569 16.1714 7.90773 15.9272 7.90773Z" fill="currentColor"/><path d="M14.894 15.7383L10.1791 20.288L11.2885 16.274L8.79234 14.6682L13.5073 10.1185L12.3979 14.1324L14.894 15.7383Z" fill="currentColor"/></svg>`,
   bagLine: (s = 24) => svg('<path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8M4.5 8h15l-1 13.5h-13z"/>', s, 'stroke-width="1.75"'),
@@ -260,8 +260,8 @@ const sortSelect = (id, options, value) => `<div class="field select-field">
 
 const filterButton = (href, count) => `<a class="filter-btn" href="${esc(href)}">${ICON.sliders()}Filter${count ? `<span class="badge" aria-label="${count} filters applied">${count}</span>` : ''}</a>`;
 
-/* Filter Pill close icon (Figma Line Icons/Close 16px, assets/icons/pill-close.svg) */
-const pillX = () => `<img class="pill-x" src="assets/icons/pill-close.svg" width="16" height="16" alt="">`;
+/* Filter Pill close icon (Figma Line Icons/Close 16px, ../shared/icons/pill-close.svg) */
+const pillX = () => `<img class="pill-x" src="../shared/icons/pill-close.svg" width="16" height="16" alt="">`;
 
 /* Applied filter pills (Figma "Filter Pill") followed by Clear All */
 function chipsRow(filters, shown, total) {

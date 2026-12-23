@@ -9,22 +9,25 @@ const DPAGE = { list: 10, table: 10, orders: 4, orderItems: 4, products: 10, rev
 const dListUrl = id => `desktop-list.html?id=${encodeURIComponent(id)}`;
 
 /* ---------- Tablet (Figma T-1 to T-5, 834 wide) ----------
-   Same pages as desktop. Windows under 1024px get the tablet layout; on a wider screen the Tablet
+   Same pages as desktop. Windows under 992px get the tablet layout; on a wider screen the Tablet
    button (or ?device=tablet) shows it in an 834 x 1194 frame. Table view is desktop only. */
 const DEVICE_KEY = 'mylists-device';
 let device = null;
 try { device = sessionStorage.getItem(DEVICE_KEY); } catch (e) {}
 if (['tablet', 'desktop'].includes(params.get('device'))) device = params.get('device');
-const isTablet = () => device === 'tablet' || (device !== 'desktop' && window.innerWidth < 1024);
+const isTablet = () => device === 'tablet' || (device !== 'desktop' && window.innerWidth < 992);
+/* Small desktop, 992 to 1199px: the desktop layout with tighter spacing (see desktop.css) */
+const isSmall = () => window.innerWidth < 1200;
+const layoutNow = () => isTablet() ? 'tablet' : isSmall() ? 'small' : 'desktop';
 function applyDevice() {
   try { if (device) sessionStorage.setItem(DEVICE_KEY, device); } catch (e) {}
   const c = document.documentElement.classList;
   c.toggle('tablet', isTablet());
-  c.toggle('tab-frame', isTablet() && window.innerWidth > 1023);
+  c.toggle('tab-frame', isTablet() && window.innerWidth > 991);
 }
 applyDevice();
-window.addEventListener('resize', () => { const was = isTablet.last; applyDevice(); isTablet.last = isTablet(); if (was !== isTablet.last && window.rerender) window.rerender(); });
-isTablet.last = isTablet();
+window.addEventListener('resize', () => { const was = isTablet.last; applyDevice(); isTablet.last = layoutNow(); if (was !== isTablet.last && window.rerender) window.rerender(); });
+isTablet.last = layoutNow();
 /* Black Label Breadcrumb: a chevron after every level */
 const crumbT = (...levels) => `<nav class="crumb crumb-t" aria-label="Breadcrumb">${levels.map(([label, href]) => `<span>${href ? `<a href="${esc(href)}">${esc(label)}</a>` : esc(label)}${ICON.right(14)}</span>`).join('')}</nav>`;
 
@@ -68,7 +71,7 @@ document.addEventListener('click', e => {
   if (a === 'bag') toast(COPY.bagOutOfScope);
   if (a === 'oos') toast('Not part of this prototype');
   if (a === 'notify') toast("We'll email you when it's back in stock");
-  if (a === 'device') { device = t.dataset.device; applyDevice(); isTablet.last = isTablet(); window.rerender(); $('#app').scrollTop = 0; window.scrollTo(0, 0); }
+  if (a === 'device') { device = t.dataset.device; applyDevice(); isTablet.last = layoutNow(); window.rerender(); $('#app').scrollTop = 0; window.scrollTo(0, 0); }
   if (a === 'reset') { resetState(); location.reload(); }
   if (a === 'sample-lists') { setSampleLists(!hasOwnLists()); location.href = 'desktop.html'; }
 });
@@ -392,7 +395,7 @@ D.hub = () => {
   const sync = () => history.replaceState(null, '', withParams('desktop.html', { q: st.q, sort: st.sort === 'recent' ? null : st.sort, view: st.view === 'table' ? 'table' : null, pages: st.pages > 1 ? st.pages : null, panel: ui.panel }));
   const href = e => e.id === 'buy-again' ? 'desktop-buy-again.html' : dListUrl(e.id);
   const addAll = e => `<button type="button" class="btn btn-secondary btn-sm add-all" data-act="add-all" data-id="${esc(e.id)}" ${e.rows().length ? '' : 'disabled'}>Add All to Bag</button>`;
-  const nThumbs = () => isTablet() ? 4 : 5;
+  const nThumbs = () => isTablet() || isSmall() ? 4 : 5;
   const card = e => `<div class="list-card${e.pinned ? ' is-pinned' : ''}" data-href="${esc(href(e))}">
       <div class="lc-top"><div class="name-row">${listIcon(e.id, 22)}<a href="${esc(href(e))}">${esc(e.name)}</a></div>
         ${isTablet() ? '' : `<span class="lc-count">${plural(e.count, 'item')}</span>`}<span class="lc-chev">${ICON.right(20)}</span></div>

@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14.6667" viewBox="0 0 14 14.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 12820">
+<g id="Right half Border">
+</g>
+<path id="Right half Fill" d="M9.08218 5.476L7.59197 1.37792C7.54099 1.23771 7.33333 1.27429 7.33333 1.42349V11.262C7.33333 11.3066 7.35561 11.3482 7.39271 11.3729L11.0464 13.8087C11.1478 13.8763 11.2792 13.7836 11.2497 13.6654L10.0228 8.75782C10.0091 8.70316 10.0313 8.6458 10.0782 8.61455L13.6857 6.20953C13.7904 6.13976 13.7491 5.97719 13.6238 5.9658L9.19542 5.56322C9.14396 5.55854 9.09984 5.52456 9.08218 5.476Z" fill="#C6C6C6"/>
+<g id="Left half Fill">
+<mask id="mask0_0_85" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="15">
+<rect id="Rectangle 18497" width="7.33333" height="14.6667" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_0_85)">
+<g id="Vector 3">
+</g>
+</g>
+</g>
+<path id="Left half Border" d="M5.55556 5.55556L7.33333 0.666667V11.3333L3.33333 14L4.66667 8.66667L0.666667 6L5.55556 5.55556Z" fill="#121212"/>
+</g>
+</svg>

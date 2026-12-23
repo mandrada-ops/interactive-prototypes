@@ -18,7 +18,7 @@
 
 ## 2. Tech requirements
 
-- **Multi-page, one HTML file per section.** Each screen or full-screen sheet is its own `.html` file. Shared CSS and JS live in `assets/`. No build step, no frameworks, no external JS libraries (vanilla JS only).
+- **Multi-page, one HTML file per section.** Each screen or full-screen sheet is its own `.html` file. My Lists CSS and JS live in `assets/`; tokens, base styles, common components, fonts, images and icons live in `../shared/`. No build step, no frameworks, no external JS libraries (vanilla JS only).
 - **File structure:**
 
 ```
@@ -37,22 +37,24 @@ my-lists-prototype/
   upload.html           → M-10 upload and M-11 review (?list=…&step=choose|review)
   filter.html           → M-12 · Filter (?list=…)
   assets/
-    styles.css          → tokens, layout, all component styles
+    styles.css          → layout and styles specific to these screens
     data.js             → seed DATA object (section 7) and copy strings
     state.js            → load/save state, selectors (totals, counts, filters)
     components.js       → render helpers: header, sheet header, item cards, inputs, chips, toasts, icons
     app.js              → per-page boot: reads data-page on <body> and wires that page
-    icons.svg           → chevron down/up/right, sliders, trash, search, plus
+../shared/
+  css/                  → tokens.css, base.css, components.css
+  fonts/, img/, icons/  → Oswald, product photos, icons
 ```
 
-- **Each page** loads the same assets (`styles.css`, then `data.js`, `state.js`, `components.js`, `app.js`) and declares itself with `<body data-page="list">`. Keep page markup minimal; render from data so copy stays in one place.
+- **Each page** loads the same assets (the three `../shared/css/` files, `styles.css`, then `data.js`, `state.js`, `components.js`, `app.js`) and declares itself with `<body data-page="list">`. Keep page markup minimal; render from data so copy stays in one place.
 - **Navigation:** plain links and query params between pages. "< Back to My Lists" links to `hub.html`. Closing a sheet (✕, Cancel) returns to the page that opened it: use `history.back()` when there is history, otherwise go to the `return` query param (e.g. `bulk-add.html?list=monthly-stock&return=list.html%3Fid%3Dmonthly-stock`).
 - **Shared state across pages:** persist state in `localStorage` (key `mylists-proto-v1`), wrapped in try/catch with an in-memory fallback. Seed from `data.js` on first load. Add a small "Reset prototype" link in the hub footer that clears it.
 - **Cross-page toasts:** when an action closes a sheet (e.g. "Add to Bag"), write a one-time flash message to `sessionStorage`; the next page shows it as a toast on load and clears it.
 - **Transient UI state** (which order is expanded, search text, sort, filters) lives in the URL query string so it survives refresh and back. Filters reset when leaving the list, per the rules in section 5.
 - **Sheet pages** animate in (slide up 200ms) on load and have no site header.
-- **Local preview:** opening files directly (`file://`) should work, but recommend `python3 -m http.server` from the project folder since some browsers limit `localStorage` on `file://`.
-- **Fonts:** Google Fonts `Jost` (400, 500, 600, 700) for all UI. `Inter` only for glyph icons (♥ ♡ ✕). Fallback: system sans-serif.
+- **Local preview:** opening files directly (`file://`) should work, but recommend `python3 -m http.server` from the repository root since some browsers limit `localStorage` on `file://`.
+- **Fonts:** `Jost` (400, 500, 600, 700), loaded from `shared/fonts/`, for all UI. `Inter` only for glyph icons (♥ ♡ ✕). Fallback: system sans-serif.
 - **Viewport:** content is a 390px wide phone column. On wider screens, center it in a light grey page (#EDEDED) with a subtle device outline. On a real phone it fills the screen.
 - **No `alert()`, `confirm()` or downloads.** Use toasts and sheet pages instead. "Download the template (CSV)" just shows a toast.
 - **Accessibility basics:** real `<button>` and `<a>` elements, visible focus rings, `aria-expanded` on accordions, `aria-pressed` on toggles, inputs with labels, a unique `<title>` per page.

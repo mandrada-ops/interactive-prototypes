@@ -1,0 +1,77 @@
+/* Black Label components that look the same on mobile and desktop. Load after base.css.
+   A change here affects every prototype. Sizes and layouts that differ belong in the feature's own stylesheet. */
+
+/* Breadcrumb */
+.crumb { font-size: 12px; line-height: 14px; color: var(--text-2); }
+.crumb a { text-decoration: none; }
+
+/* Tag */
+.tag { background: var(--ink); color: var(--white); font-size: 12px; line-height: 14px; border-radius: 2px; padding: 3px 8px; white-space: nowrap; font-weight: 400; }
+
+/* Buttons · Black Label Button Large (40px) */
+.btn { height: var(--cta); border-radius: var(--r-control); padding: 8px 16px; font-weight: 500; font-size: 16px; line-height: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; text-decoration: none; }
+.btn-primary { background: var(--ink); color: var(--white); }
+.btn-secondary { background: var(--white); border: 1px solid var(--ink); }
+.btn-primary:hover { background: #2B2B2B; }
+.btn-secondary:hover { background: var(--fill); }
+.link-btn { font-size: 12px; line-height: 14px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Black Label Form Field (floating label) */
+.field { position: relative; }
+.field label.float { position: absolute; top: -8px; left: 8px; padding: 0 4px; background: var(--white); font-size: 14px; line-height: 16px; font-weight: 500; color: var(--text-3); z-index: 1; }
+.field:has(input:placeholder-shown) label.float { display: none; } /* label floats only once there is a value */
+.field .control { height: 36px; border: 1px solid var(--border-dark); border-radius: var(--r-control); display: flex; align-items: center; gap: 8px; padding: 0 4px 0 11px; background: var(--white); }
+.field .control > svg { color: var(--text-3); margin-left: -3px; }
+.field input { flex: 1; border: 0; outline: 0; background: none; height: 100%; font-size: 16px; }
+.field input::placeholder { color: var(--text-3); }
+.field .control:focus-within { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.field .clear { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); flex: none; }
+.field.error .control { border-color: var(--error); }
+.field.error label.float { color: var(--text-3); }
+.select-field label.float { display: block !important; }
+.select-field select { appearance: none; -webkit-appearance: none; border: 0; outline: 0; background: none; flex: 1; height: 100%; font-size: 16px; padding-right: 24px; cursor: pointer; }
+.select-field .control { position: relative; }
+.select-field .chev { position: absolute; right: 8px; pointer-events: none; display: inline-flex; }
+
+/* Chips and Filter Pill */
+.chips-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { height: 36px; border-radius: var(--r-control); background: var(--chip); padding: 0 6px 0 16px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.chip .x { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+.chip.pill { height: 32px; background: var(--white); border: 1px solid var(--divider); border-radius: 80px; padding: 0 8px 0 12px; gap: 4px; font-size: 14px; line-height: 16px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.chip.pill .x { width: 16px; height: 16px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.chip.pill .x .pill-x { display: block; width: 16px; height: 16px; }
+.chips-row:has(.pill) { gap: 8px; }
+.clear-all { height: 32px; padding: 4px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Black Label Checkbox (16px, tri-state) */
+.cb { width: 16px; height: 16px; border: 1px solid var(--border-dark); border-radius: 2px; background: var(--white); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+[aria-checked="true"] > .cb::after { content: ""; width: 9px; height: 4.5px; border: 1.5px solid var(--ink); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+[aria-checked="mixed"] > .cb::after { content: ""; width: 8px; height: 1.5px; background: var(--ink); }
+
+/* Radio */
+.radio { width: 16px; height: 16px; border: 1px solid var(--icon-gray); border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.radio.on { border-color: var(--ink); }
+.radio.on::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+
+/* Product thumbnail */
+.thumb { background: var(--thumb); border-radius: var(--r-control); display: flex; align-items: center; justify-content: center; color: var(--text-3); font-weight: 500; font-size: 12px; flex: none; }
+.thumb.has-img { background: var(--white); overflow: hidden; }
+.thumb.has-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* Black Label Quantity Stepper (120 x 40) */
+.stepper { display: inline-flex; align-items: stretch; height: 40px; width: 120px; border: 1px solid var(--ink); border-radius: var(--r-control); flex: none; background: var(--white); overflow: hidden; }
+.stepper button { width: 40px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.stepper button:first-child { border-right: 1px solid var(--divider); }
+.stepper button:last-child { border-left: 1px solid var(--divider); }
+.stepper button:hover:not([disabled]) { background: var(--fill); }
+.stepper button[disabled] { color: var(--icon-gray); cursor: not-allowed; }
+.stepper input { width: 38px; flex: 1; text-align: center; border: 0; outline: 0; background: none; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.stepper input { cursor: text; touch-action: manipulation; padding: 0; }
+.stepper input:focus { background: var(--fill); box-shadow: inset 0 -2px 0 var(--ink); }
+.stepper[aria-disabled="true"] { background: var(--medium); border-color: var(--divider); color: var(--text-3); pointer-events: none; }
+
+/* Empty state */
+.empty-box { background: #F4F4F4; border-radius: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.empty-box h2 { margin: 0; font-family: inherit; font-weight: 500; color: var(--ink); }
+.empty-box p { margin: 0; color: var(--text-2); }
+.empty-box .eb-actions { display: flex; gap: 12px; justify-content: center; }

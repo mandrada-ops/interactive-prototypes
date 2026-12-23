@@ -2,10 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=my-lists-prototype/hub.html">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CosmoProf My Lists Mobile Prototype</title>
-<script>location.replace('my-lists-prototype/hub.html');</script>
+<title>BSG Interactive Prototypes</title>
+<link rel="stylesheet" href="shared/css/tokens.css?v=2">
+<link rel="stylesheet" href="shared/css/base.css?v=1">
+<link rel="stylesheet" href="shared/css/components.css?v=1">
+<style>
+main { max-width: 960px; margin: 0 auto; padding: 48px 24px; }
+h1 { margin: 0 0 32px; font: 700 36px/44px var(--heading); }
+.feature { border-top: 1px solid var(--divider); padding: 24px 0; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; }
+.feature > div { flex: 1 1 320px; }
+.feature h2 { margin: 0 0 4px; font-size: 20px; line-height: 28px; font-weight: 600; }
+.feature p { margin: 0; color: var(--text-2); }
+.feature nav, .states div { display: flex; flex-wrap: wrap; gap: 12px; }
+/* A feature with logged-in and logged-out versions: one row of links for each */
+.feature .states { display: grid; grid-template-columns: auto auto; align-items: center; gap: 12px 16px; }
+.states h3 { margin: 0; font-size: 16px; line-height: 20px; font-weight: 500; }
+</style>
 </head>
-<body><a href="my-lists-prototype/hub.html">Open the My Lists mobile prototype</a></body>
+<body>
+<main>
+<h1>BSG Interactive Prototypes</h1>
+
+<!-- One section per feature. Copy this block when you add a new feature folder. -->
+<section class="feature">
+  <div>
+    <h2>My Lists</h2>
+    <p>Quick Order, saved lists and Buy Again (UX-1089)</p>
+  </div>
+  <nav aria-label="My Lists">
+    <a class="btn btn-secondary" href="my-lists-prototype/hub.html">Mobile</a>
+    <a class="btn btn-secondary" href="my-lists-prototype/desktop.html">Desktop</a>
+  </nav>
+</section>
+
+<section class="feature">
+  <div>
+    <h2>Favorites and Save to List</h2>
+    <p>The heart and the Save to List drawer. Each page adapts to desktop, tablet and mobile.</p>
+  </div>
+  <nav class="states" aria-label="Favorites and Save to List">
+    <h3 id="fav-in">Logged in</h3>
+    <div role="group" aria-labelledby="fav-in">
+      <a class="btn btn-secondary" href="favorites-prototype/plp.html?loggedin">PLP</a>
+      <a class="btn btn-secondary" href="favorites-prototype/pdp.html?loggedin">PDP</a>
+      <a class="btn btn-secondary" href="favorites-prototype/bag.html?loggedin">Bag</a>
+    </div>
+    <h3 id="fav-out">Logged out</h3>
+    <div role="group" aria-labelledby="fav-out">
+      <a class="btn btn-secondary" href="favorites-prototype/plp.html?guest">PLP</a>
+      <a class="btn btn-secondary" href="favorites-prototype/pdp.html?guest">PDP</a>
+    </div>
+  </nav>
+</section>
+
+</main>
+</body>
 </html>

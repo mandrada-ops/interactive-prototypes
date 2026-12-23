@@ -1,0 +1,40 @@
+/* Black Label Semantic Tokens, shared by every prototype. Load this first.
+   Type: Oswald Bold headings (from shared/fonts), Jost body (variable font, all weights; also from shared/fonts). */
+@font-face { font-family: 'Oswald'; src: url('../fonts/Oswald-Bold.ttf') format('truetype'); font-weight: 600 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Jost'; src: url('../fonts/Jost-latin-ext.woff2') format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Jost'; src: url('../fonts/Jost.woff2') format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+:root {
+  /* Text */
+  --ink: #121212;           /* Text/Primary (Dark), Cosmo Black */
+  --text-2: #464646;        /* Dark Grey 700 */
+  --text-3: #6D6D6D;        /* Text/Tertiary (Dark) */
+  /* Backgrounds */
+  --white: #FFFFFF;
+  --fill: #F4F4F4;          /* Backgrounds/Light Gray */
+  --fill-2: #F4F4F4;
+  --medium: #E6E6E6;        /* Backgrounds/Medium Gray */
+  --thumb: #F4F4F4;
+  --chip: #F4F4F4;
+  --page: #EDEDED;          /* Behind the phone frame */
+  /* Borders and icons */
+  --border-dark: #464646;   /* Borders/Dark */
+  --divider: #D5D5D5;       /* Borders/Light */
+  --card-border: #D5D5D5;
+  --icon-gray: #909090;
+  /* Status */
+  --error: #B50021;         /* Error/Error */
+  --error-bg: #FFFFFF;
+  --oos: #B50021;
+  --warning: #865000;       /* Brand not available (PAB) */
+  /* Radius, spacing, sizes */
+  --r-control: 4px;         /* Corner Radius/Strong */
+  --r-card: 4px;
+  --pad: 16px;              /* Spacing/MD */
+  --cta: 40px;              /* Black Label CTA height */
+  --wrap: 1200px;           /* Desktop content width */
+  /* Type */
+  --font: 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --heading: 'Oswald', 'Jost', system-ui, sans-serif;
+  --glyph: 'Jost', system-ui, sans-serif;
+  color-scheme: light;
+}
