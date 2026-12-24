@@ -1,11 +1,11 @@
 # My Lists (formerly Quick Order) · Mobile clickable prototype · Handoff for Claude Code
 
-**Project:** CosmoProf web redesign of Quick Order and Lists (UX-1089, discovery).
+**Project:** BeautyPro web redesign of Quick Order and Lists (UX-1089, discovery).
 **What to build:** a clickable, stateful prototype of the **mobile web** experience (390px wide), based on the Figma page **Wireframes V4**.
 **Owner:** Mauricio (UX). Stakeholders: Taleah, Sarah.
 **Figma file:** https://www.figma.com/design/bl12WmUE7PESqo2xgrPMzt/Quick-Order-Revamp (page "Wireframes V4", section "Mobile · My Lists (390px)" plus section "Buy Again · Past orders…").
 
-> Writing rule for every piece of UI copy and every comment: never use em dashes. Use commas, periods, colons or the middle dot ( · ) instead. Always say "CosmoProf", never "BSG".
+> Writing rule for every piece of UI copy and every comment: never use em dashes. Use commas, periods, colons or the middle dot ( · ) instead. Always say "BeautyPro", never "BSG".
 
 ---
 
@@ -80,7 +80,7 @@ my-lists-prototype/
 - Controls inside rows (quantity stepper, trash, ••• buttons): **36px**.
 - Checkbox: 20px.
 
-**Header (all list screens and hub):** 56px black bar: hamburger (3 lines) left, "COSMO PROF" wordmark (Jost Bold 18, white), spacer, search icon (circle), "Bag (N)" (white). Bag count reflects items added during the session.
+**Header (all list screens and hub):** 56px black bar: hamburger (3 lines) left, "BEAUTY PRO" wordmark (Jost Bold 18, white), spacer, search icon (circle), "Bag (N)" (white). Bag count reflects items added during the session.
 
 **Full-screen sheets:** mobile web cannot use drawers or bottom sheets. Every overlay (list actions, selected items, Bulk Add, Upload, Filter) is a **full-screen sheet**: white, no site header, Sheet header at top (title, optional subtitle, ✕ on the right, bottom divider), scrollable body, optional sticky footer. Slide up on open (200ms), slide down on close.
 

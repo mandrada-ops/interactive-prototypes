@@ -1,12 +1,12 @@
 # BSG Interactive Prototypes
 
-Clickable prototypes for features we are testing. Each feature has its own folder, and all of them use the styles, fonts and images in `shared/`. The first feature is the CosmoProf Quick Order and Lists redesign (UX-1089).
+Clickable prototypes for features we are testing. Each feature has its own folder, and all of them use the styles, fonts and images in `shared/`. The first feature is the BeautyPro Quick Order and Lists redesign (UX-1089).
 
 - `index.html`: landing page that links to every feature
 - `shared/css/tokens.css`: colors, sizes and fonts
 - `shared/css/base.css`: resets and body text
 - `shared/css/components.css`: buttons, fields, chips, checkboxes, steppers and other components that match on mobile and desktop
-- `shared/css/site.css` and `shared/js/site.js`: CosmoProf store header and footer
+- `shared/css/site.css` and `shared/js/site.js`: BeautyPro store header and footer
   - Sizes: mobile up to 767px, tablet 768 to 991px, small desktop 992 to 1199px, desktop from 1200px (same as cosmoprofbeauty.com)
 - `shared/fonts/`, `shared/img/`, `shared/icons/`: common assets (`img/site/` and `icons/site/` come from the Figma files)
 - `my-lists-prototype/`: My Lists, mobile and desktop

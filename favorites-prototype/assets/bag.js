@@ -33,7 +33,7 @@ function group(m) {
   const lines = S.bag.filter(l => l.method === m), o = METHODS[m];
   if (!lines.length) return '';
   const row = (k, v) => `<div><b>${k}</b><span>${v}</span><a href="#">Change${icon('chevron-right-12', 12)}</a></div>`;
-  const from = 'CosmoProf #4212 - 193 Pennsylvania Ave E, St Paul', to = '1451 University Ave, St Paul';
+  const from = 'BeautyPro #4212 - 193 Pennsylvania Ave E, St Paul', to = '1451 University Ave, St Paul';
   return `<section class="group" aria-labelledby="g-${m}"><div class="group-head">
     <div class="top">${icon(o.icon + (m === '2hd' ? '-34' : '-24'), 34)}<h2 id="g-${m}">${o.name}</h2>${m === '2hd' ? '<s><span class="sr-only">was </span>$5.00</s><span class="free">FREE</span>' : ''}<span class="n">${plural(lines.reduce((n, l) => n + l.qty, 0), 'Item')}</span></div>
     <div class="where">${m === '2hd' ? row('Deliver from:', from) + row('Deliver to:', to) : m === 'pickup' ? row('Pick up from:', from) : row('Ship to:', to)}</div>

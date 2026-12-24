@@ -1,4 +1,4 @@
-/* CosmoProf site header and footer, shared by every prototype that shows a full store page.
+/* BeautyPro site header and footer, shared by every prototype that shows a full store page.
    Load after components.css. Markup comes from ../js/site.js.
    Sizes: mobile up to 767px, tablet 768 to 991px, small desktop 992 to 1199px, desktop from 1200px.
    Small desktop matches cosmoprofbeauty.com: a 930px header over 886px of content, both centered, with four 203.5px product columns. */
@@ -6,7 +6,7 @@
 .site-bar a { text-decoration: none; }
 .site-bar img, .site-strip img { display: block; flex: none; }
 .site-menu { display: none; width: 32px; height: 32px; }
-.site-logo { display: block; }
+.site-logo { display: block; font: 700 34px/1 var(--heading); text-transform: uppercase; white-space: nowrap; }
 .site-search { flex: 1; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--white); border: 1px solid var(--divider); border-radius: var(--r-control); color: var(--ink); }
 .site-search input { flex: 1; border: 0; outline: 0; background: none; font-size: 16px; line-height: 20px; }
 .site-search input::placeholder { color: var(--text-3); opacity: 1; }
@@ -52,7 +52,9 @@
 .site-card .art img:first-child { position: absolute; left: -10px; top: -14px; transform: scaleX(-1); }
 .site-card .art img:last-child { position: absolute; left: 10px; top: 16px; width: 174px; height: 116px; object-fit: cover; }
 .site-foot { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 20px 64px; font-size: 14px; line-height: 16px; }
-.site-foot span:first-child { font-weight: 500; }
+.site-foot > span:first-child { font-weight: 500; }
+.site-mark { flex: none; width: 54px; height: 54px; padding: 2px; border-radius: 50%; background: var(--white); }
+.site-mark b { display: flex; align-items: center; justify-content: center; height: 100%; border: 1px solid var(--ink); border-radius: 50%; outline: 1px solid var(--ink); outline-offset: 1px; font: 700 21px/1 var(--heading); color: var(--ink); }
 
 @media (max-width: 1199px) {
   .site-bar { padding: 24px max(23px, calc(50% - 465px)); gap: 24px; }
@@ -78,6 +80,7 @@
 @media (max-width: 767px) {
   .site-bar { height: 64px; padding: 0 19px 0 16px; gap: 8px; justify-content: space-between; }
   .site-bar .left { gap: 15px; }
+  .site-logo { font-size: 28px; }
   .site-bar .site-search, .site-action .t, .site-strip { display: none; }
   .site-actions { gap: 8px; }
   .site-search-row { display: block; padding: 16px; border: 1px solid var(--divider); }
@@ -91,3 +94,4 @@
 /* The exported pin is white and the exported truck is black: flip the one that would disappear */
 .site-bar .site-address img[src*="truck"], .site-strip .site-address img[src*="store"] { filter: invert(1); }
 .site-strip a { text-decoration: none; }
+@media (max-width: 359px) { .site-logo { font-size: 24px; } }

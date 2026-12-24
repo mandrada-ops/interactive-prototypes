@@ -1,4 +1,4 @@
-/* CosmoProf site header and footer. Styles are in ../css/site.css.
+/* BeautyPro site header and footer. Styles are in ../css/site.css.
    siteHeader({ user, bag, links }) and siteFooter() return HTML. user is the shopper's first name, or null for a guest.
    Links and buttons that lead nowhere yet use href="#" and are ignored by the click handler below. */
 const SITE = '../shared/icons/site/';
@@ -14,7 +14,7 @@ function siteHeader({ user, bag, links = {} }) {
   const find = `<a class="site-find" href="#">${icon('store-light')}Find A Store</a>`;
   return `<div class="site-bar">
     <div class="left"><button type="button" class="site-menu" aria-label="Menu">${icon('menu', 32)}</button>
-    <a class="site-logo" href="${to('home')}" aria-label="CosmoProf home">${icon('logo', 160.74, 26.874)}</a></div>
+    <a class="site-logo" href="${to('home')}" aria-label="BeautyPro home">Beauty Pro</a></div>
     ${siteSearch()}
     ${user ? `<div class="site-addresses">${addresses('light')}</div>` : find}
     <div class="site-actions">
@@ -38,14 +38,14 @@ function siteFooter() {
       <div class="site-stores"><a class="site-gplay" href="#" aria-label="Get it on Google Play"><img src="../shared/img/site/google-play.png" alt=""></a>
         <a class="site-appstore" href="#" aria-label="Download on the App Store">${img(1, 119.664, 40, 0, 0)}${img(2, 17.717, 21.776, 9.97, 8.72)}${img(3, 75.061, 15.62, 34.43, 17.87)}${img(4, 69.144, 6.358, 35.67, 8.44)}</a></div>
       <form class="site-subscribe"><input type="email" aria-label="What's your email?" placeholder="What’s your email?" autocomplete="off"><button type="submit">Subscribe</button></form>
-      <div class="site-card"><p>Open the <b>Cosmo Prof® Rewards Credit Card</b> today and receive $20 off a future $50 purchase.<sup>1</sup></p>
-        <div class="art">${icon('card-hairline', 207, 175)}<img src="../shared/img/site/credit-card.png" alt=""></div></div>
+      <div class="site-card"><p>Open the <b>BeautyPro Rewards Credit Card</b> today and receive $20 off a future $50 purchase.<sup>1</sup></p>
+        <div class="art">${icon('card-hairline', 207, 175)}<img src="../shared/img/site/rewards-card.png" alt=""></div></div>
     </div>
     <div>${col('Legal', ['Privacy Policy', 'Terms of Use', 'Texting Terms of Use', 'Professional Purchase Agreement', 'Your CA Privacy Rights &amp; Social<br>Responsibility', 'Your Privacy Choices', 'Cookie Settings', 'Accessibility Statement'])}</div>
-    <div>${col('Help', ['Customer Service: 888-206-1192', 'Contact Us', 'Find Your Nearest Store', 'Request A Consultant', 'Cosmo Prof Digital Assistant', 'Safety Data Sheets'])}</div>
-    <div>${col('About Cosmo Prof®', ['Manufacture Engagement', 'Real Estate Planning', 'Investor Relations', 'Cosmo Prof® Careers', 'Vendor Compliance Guide'])}${col('Account Services', ['Cosmo Prof® Member Card', 'Customer Service FAQ'])}</div>
+    <div>${col('Help', ['Customer Service: 888-206-1192', 'Contact Us', 'Find Your Nearest Store', 'Request A Consultant', 'BeautyPro Digital Assistant', 'Safety Data Sheets'])}</div>
+    <div>${col('About BeautyPro', ['Manufacture Engagement', 'Real Estate Planning', 'Investor Relations', 'BeautyPro Careers', 'Vendor Compliance Guide'])}${col('Account Services', ['BeautyPro Member Card', 'Customer Service FAQ'])}</div>
   </div>
-  <div class="site-foot"><span>Every Artist Needs An Ally.</span>${icon('logo-round', 54)}<span>2023 Beauty Systems Group LLC.</span></div>`;
+  <div class="site-foot"><span>Every Artist Needs An Ally.</span><span class="site-mark" aria-hidden="true"><b>BP</b></span><span>2023 BeautyPro.</span></div>`;
 }
 
 document.addEventListener('click', e => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
