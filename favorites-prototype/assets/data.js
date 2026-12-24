@@ -100,7 +100,7 @@ const METHODS = {
 };
 
 const COPY = {
-  drawer: { title: 'Save to List', hint: 'Lists this product is already in are checked.', fromBag: 'Saving to a List will remove this item from your Bag.', create: 'Create List', name: 'List name',
+  drawer: { title: 'Save to List', hint: 'Lists this product is already in are checked.', fromBag: 'Saving to a List will remove this item from your Bag.', create: 'Create List', name: 'List name', discard: 'Discard new list',
     taken: 'You already have a list named "{name}". Try a different name.' },
   loginHeader: { title: 'Log In', body: 'Enter your email and password to login.' },
   loginBag: { title: 'Log in to use your bag', body: 'Log in to your CosmoProf account to add products to your bag and check out.' },

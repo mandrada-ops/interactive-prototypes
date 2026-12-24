@@ -24,7 +24,7 @@
 
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 12px; }
 .card { position: relative; border: 1px solid var(--medium); border-radius: var(--r-card); display: flex; flex-direction: column; gap: 8px; padding-bottom: 11px; min-height: 387px; background: var(--white); }
-.card .pic { position: relative; height: 200px; background: #FDFDFD; display: block; border-radius: 3px 3px 0 0; }
+.card .pic { position: relative; height: 200px; background: var(--fill); display: block; border-radius: 3px 3px 0 0; }
 .card .pic > img { position: absolute; left: 50%; top: 0; width: 177px; height: 177px; margin-left: -88.5px; object-fit: contain; mix-blend-mode: multiply; }
 .card .strip { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; background: var(--medium); font-size: 14px; line-height: 16px; font-weight: 500; text-align: center; }
 .card .badge { position: absolute; left: -5px; top: 11px; z-index: 1; padding: 4px 8px; background: var(--ink); color: var(--white); font-size: 14px; line-height: 16px; font-weight: 500; border-radius: 6px 6px 6px 0; pointer-events: none; }

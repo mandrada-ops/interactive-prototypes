@@ -43,7 +43,6 @@ main img { display: block; }
 .dialog header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 24px 24px 20px; border-bottom: 1px solid var(--divider); }
 .dialog h2 { margin: 0; font: 600 18px/26px var(--font); }
 .dialog h2:focus-visible { outline: 0; }
-.dialog header p { margin: 4px 0 0; color: var(--text-3); }
 .dialog .x { width: 24px; height: 24px; flex: none; position: relative; }
 .dialog .x::after { content: ''; position: absolute; inset: -8px; }
 .dialog footer { display: flex; gap: 12px; padding: 16px 28px; border-top: 1px solid var(--divider); background: var(--white); }
@@ -66,11 +65,17 @@ main img { display: block; }
 .lists li { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .lists .check span { overflow-wrap: anywhere; }
 .lists small { font-size: 12px; line-height: 14px; color: var(--text-2); white-space: nowrap; }
-.create { padding-top: 12px; }
-.create .btn { height: 30px; padding: 0 7px; gap: 2px; font-size: 14px; line-height: 16px; }
-.create [hidden] { display: none; }
-.create .field { padding: 2px 0; }
-.create .field label.float { top: -6px; }
+/* Create List bar: stays under the header, so it is never lost below a long list */
+.create { flex: none; padding: 12px 24px; background: var(--fill); border-bottom: 1px solid var(--divider); }
+.create .row { display: flex; align-items: center; gap: 24px; min-height: 40px; }
+.create .row + .row { gap: 8px; }
+.create .row p { flex: 1; margin: 0; line-height: 20px; color: var(--text-3); }
+.create .btn { flex: none; height: 30px; padding: 0 7px; gap: 2px; font-size: 14px; line-height: 16px; }
+.create .row[hidden] { display: none; }
+.create .field { flex: 1; min-width: 0; padding: 2px 0; }
+.create .field label.float { top: -5px; }
+.create .field input { min-width: 0; }
+.create .discard { width: 40px; height: 40px; margin-right: -12px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
 .name-error { margin: 0; font-size: 12px; line-height: 16px; color: var(--error); }
 
 /* Real checkboxes with the Black Label look */
@@ -112,10 +117,9 @@ main img { display: block; }
   .toast .act { margin-right: 4px; }
   .dim { display: flex; align-items: flex-end; overflow: hidden; }
   .dialog { width: 100%; margin: 0; max-height: 85vh; max-height: 85dvh; border-radius: 4px 4px 0 0; box-shadow: none; display: flex; flex-direction: column; animation: sheet-in .25s ease-out; }
-  .dialog header { padding: 12px 16px 16px; }
-  .dialog header p { font-size: 12px; line-height: 14px; }
+  .dialog header { padding: 24px 16px 20px; }
   .drawer { height: 100vh; height: 100dvh; max-height: none; border-radius: 0; }
-  .drawer header { padding-top: 18px; }
+  .create { padding: 12px 16px; }
   .drawer .area { padding: 16px; scrollbar-gutter: auto; }
   .dialog footer { padding: 12px 16px; }
   .login { padding: 8px 16px 24px; overflow-y: auto; }

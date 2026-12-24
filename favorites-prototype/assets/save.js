@@ -17,11 +17,18 @@ if (query.has('guest')) S.user = false;
 if (query.has('fail')) S.fail = true;
 if (query.has('many')) setMany(true);
 if (query.has('slow')) S.slow = true;
+sortLists();
 persist();
 
 function setMany(on) {
   S.many = on;
   S.lists = S.lists.filter(l => !l.extra).concat(on ? structuredClone(SAMPLE.moreLists) : []);
+  sortLists();
+}
+/* Favorites, then Quick Order, then the shopper's own lists A to Z, whatever the capitals */
+function sortLists() {
+  const rank = l => ['favorites', 'quick-order'].indexOf(l.id) + 1 || 3;
+  S.lists.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -141,13 +148,13 @@ const focusOn = id => { const el = document.getElementById(id); if (el) el.focus
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled])';
 
 /* prev: this step has a back button */
-const dialogHtml = ({ title, sub, body, foot, prev }) => `<header>${prev ? `<button type="button" class="prev" data-prev aria-label="Back">${icon('chevron-left-24')}</button>` : ''}<div><h2 id="dlg-title" tabindex="-1">${esc(title)}</h2>${sub ? `<p id="dlg-sub">${esc(sub)}</p>` : ''}</div><button type="button" class="x" data-close aria-label="Close">${icon('close-24')}</button></header>
+const dialogHtml = ({ title, body, foot, prev }) => `<header>${prev ? `<button type="button" class="prev" data-prev aria-label="Back">${icon('chevron-left-24')}</button>` : ''}<div><h2 id="dlg-title" tabindex="-1">${esc(title)}</h2></div><button type="button" class="x" data-close aria-label="Close">${icon('close-24')}</button></header>
   ${body}${foot ? `<footer>${foot}</footer>` : ''}`;
 function openDialog({ drawer, back, onClose, ...content }) {
   if (dialog) closeDialog(true);
   if (!$('.toast.error')) closeToast(false); // it would cover the drawer's title on mobile
   const bar = innerWidth - document.documentElement.clientWidth;
-  document.body.insertAdjacentHTML('beforeend', `<div class="dim${drawer ? ' side' : ''}"><div class="dialog${drawer ? ' drawer' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-title"${content.sub ? ' aria-describedby="dlg-sub"' : ''}>${dialogHtml(content)}</div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="dim${drawer ? ' side' : ''}"><div class="dialog${drawer ? ' drawer' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-title"${drawer ? ' aria-describedby="dlg-hint"' : ''}>${dialogHtml(content)}</div></div>`);
   document.body.classList.add('locked');
   document.body.style.paddingRight = bar ? bar + 'px' : '';
   const dim = $('.dim');
@@ -238,16 +245,18 @@ function openLists({ sku, move, back, onSave }) {
   const had = S.lists.filter(l => l.skus.includes(sku)).map(l => l.id), T = COPY.drawer;
   let pending = false, failed = false;
   const box = openDialog({
-    drawer: true, title: T.title, sub: T.hint, back,
+    drawer: true, title: T.title, back,
     onClose: () => { if (failed) closeToast(false); },
-    body: `<div class="area scroll">${move ? `<p class="notice">${icon('toast-info')}<span>${T.fromBag}</span></p>` : ''}
-      <ul class="lists">${S.lists.map(l => `<li><label class="check"><input type="checkbox" value="${l.id}"${had.includes(l.id) ? ' checked' : ''}><span>${esc(l.name)}</span></label><small>${plural(l.other + l.skus.length, 'item')}</small></li>`).join('')}</ul>
-      <div class="create"><button type="button" class="btn btn-secondary" id="dlg-create">${icon('plus-24')}${T.create}</button>
-        <div class="field" hidden><label class="float" for="dlg-name">${T.name}</label><div class="control"><input id="dlg-name" type="text" maxlength="40" placeholder="${T.name}" autocomplete="off" enterkeyhint="done" aria-describedby="dlg-name-error"><button type="button" class="clear" aria-label="Clear list name">${icon('close-16', 16)}</button></div></div>
-        <p class="name-error" id="dlg-name-error" role="alert"></p></div></div>`,
+    body: `<div class="create">
+        <div class="row"><p id="dlg-hint">${T.hint}</p><button type="button" class="btn btn-secondary" id="dlg-create">${icon('plus-24')}${T.create}</button></div>
+        <div class="row" hidden><div class="field"><label class="float" for="dlg-name">${T.name}</label><div class="control"><input id="dlg-name" type="text" maxlength="40" placeholder="${T.name}" autocomplete="off" enterkeyhint="done" aria-describedby="dlg-name-error"></div></div><button type="button" class="discard" aria-label="${T.discard}">${icon('trash-24')}</button></div>
+        <p class="name-error" id="dlg-name-error" role="alert"></p></div>
+      <div class="area scroll">${move ? `<p class="notice">${icon('toast-info')}<span>${T.fromBag}</span></p>` : ''}
+      <ul class="lists">${S.lists.map(l => `<li><label class="check"><input type="checkbox" value="${l.id}"${had.includes(l.id) ? ' checked' : ''}><span>${esc(l.name)}</span></label><small>${plural(l.other + l.skus.length, 'item')}</small></li>`).join('')}</ul></div>`,
     foot: `<button type="button" class="btn btn-secondary cancel" data-close>Cancel</button><button type="button" class="btn btn-primary" id="dlg-save">Save</button>`
   });
   const save = $('#dlg-save'), create = $('#dlg-create'), field = $('.field', box), name = $('#dlg-name');
+  const [closed, naming] = $$('.create .row', box);
   const wanted = () => ({ ids: $$('.lists input:checked', box).map(i => i.value), name: name.value.trim() });
   const same = ids => ids.length === had.length && ids.every(id => had.includes(id));
   /* From the bag there must be somewhere to move the product to. On the product page something has to change. */
@@ -258,9 +267,9 @@ function openLists({ sku, move, back, onSave }) {
     name.setAttribute('aria-invalid', !!taken);
     save.disabled = !!taken || !w.name && (move ? !w.ids.length : same(w.ids));
   };
-  const naming = on => { create.hidden = on; field.hidden = !on; name.value = ''; ready(); (on ? name : create).focus(); };
-  create.onclick = () => naming(true);
-  $('.clear', field).onclick = () => naming(false);
+  const nameList = on => { closed.hidden = on; naming.hidden = !on; name.value = ''; ready(); (on ? name : create).focus(); };
+  create.onclick = () => nameList(true);
+  $('.discard', box).onclick = () => nameList(false);
   name.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && !save.disabled) { e.preventDefault(); save.click(); } };
   box.oninput = ready; ready();
 
@@ -282,7 +291,7 @@ function openLists({ sku, move, back, onSave }) {
     failed = false;
     if (want.name) {
       const l = { id: 'list-' + Date.now(), name: want.name, other: 0, skus: [], qty: {} };
-      S.lists.push(l); added.push(l.id);
+      S.lists.push(l); sortLists(); added.push(l.id);
     }
     const kept = Object.fromEntries(removed.map(id => [id, listBy(id).qty[sku]]));
     added.forEach(id => setIn(id, sku, true, move)); removed.forEach(id => setIn(id, sku, false));
