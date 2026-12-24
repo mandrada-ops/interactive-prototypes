@@ -104,10 +104,10 @@ const COPY = {
     taken: 'You already have a list named "{name}". Try a different name.' },
   loginHeader: { title: 'Log In', body: 'Enter your email and password to login.' },
   loginBag: { title: 'Log in to use your bag', body: 'Log in to your BeautyPro account to add products to your bag and check out.' },
-  login: { title: 'Log in to save products', body: 'Log in to your BeautyPro account to add products to Favorites and your lists. We will save this product once you are logged in.', again: 'Then come back and log in to save this product.' },
+  login: { title: 'Log in to save products', body: 'Log in to your BeautyPro account to add products to Favorites and your lists. We will save this product once you are logged in.' },
   forgot: { title: 'Reset your password', body: 'Enter the email on your BeautyPro account and we will send you a link to reset your password.' },
-  /* The login's own `again` follows the body: saving a product is only mentioned when that is what the shopper was doing */
-  sent: { title: 'Check your email', body: 'If there is a BeautyPro account for that email, we sent a link to reset your password. It can take a few minutes to arrive.', again: 'Then come back and log in.' },
+  /* The address is sample text: what is typed in the form is never read */
+  sent: { title: 'Check your email', body: "If there is an account associated with username@domain.com, you'll receive an email within the next few minutes. Check your junk mail to ensure you receive it." },
   added: 'Added to Favorites', removed: 'Removed from Favorites',
   errAdd: "Couldn't add to Favorites", errRemove: "Couldn't remove from Favorites", errRestore: "Couldn't restore to Favorites", errLists: "Couldn't save to your lists"
 };

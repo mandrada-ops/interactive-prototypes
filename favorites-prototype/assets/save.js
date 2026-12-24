@@ -127,7 +127,7 @@ function toast(type, message, action, back = '') {
 /* Desktop and tablet: 12px above the bottom of the header. Stays in view when the header has scrolled away.
    Mobile: 16px under the black bar, or 16px above the footer of an open drawer. */
 function placeToast() {
-  const box = $('.toasts'), foot = isMobile() && $('.drawer footer');
+  const box = $('.toasts'), foot = isMobile() && $('.dialog footer');
   box.style.bottom = foot ? foot.offsetHeight + 16 + 'px' : '';
   if (foot) { box.style.top = 'auto'; return; }
   const y = isMobile() ? $('.site-bar').getBoundingClientRect().bottom + 16 : $('#header').getBoundingClientRect().bottom - 12;
@@ -146,7 +146,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Dialogs ----------
-   Modal: centered on desktop and tablet, bottom sheet on mobile. Drawer: from the left on desktop and tablet, full screen on mobile. */
+   Always a drawer from the left on desktop and tablet. On mobile it fills the screen, or with `sheet` it sits at the bottom at the height of its content. */
 let dialog = null;
 const focusOn = id => { const el = document.getElementById(id); if (el) el.focus({ preventScroll: true }); };
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled])';
@@ -154,11 +154,11 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled])';
 /* prev: this step has a back button */
 const dialogHtml = ({ title, body, foot, prev }) => `<header>${prev ? `<button type="button" class="prev" data-prev aria-label="Back">${icon('chevron-left-24')}</button>` : ''}<div><h2 id="dlg-title" tabindex="-1">${esc(title)}</h2></div><button type="button" class="x" data-close aria-label="Close">${icon('close-24')}</button></header>
   ${body}${foot ? `<footer>${foot}</footer>` : ''}`;
-function openDialog({ drawer, back, onClose, ...content }) {
+function openDialog({ sheet, hint, back, onClose, ...content }) {
   if (dialog) closeDialog(true);
   if (!$('.toast.error')) closeToast(false); // it would cover the drawer's title on mobile
   const bar = innerWidth - document.documentElement.clientWidth;
-  document.body.insertAdjacentHTML('beforeend', `<div class="dim${drawer ? ' side' : ''}"><div class="dialog${drawer ? ' drawer' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-title"${drawer ? ' aria-describedby="dlg-hint"' : ''}>${dialogHtml(content)}</div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="dim"><div class="dialog${sheet ? ' sheet' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-title"${hint ? ' aria-describedby="dlg-hint"' : ''}>${dialogHtml(content)}</div></div>`);
   document.body.classList.add('locked');
   document.body.style.paddingRight = bar ? bar + 'px' : '';
   const dim = $('.dim');
@@ -209,10 +209,10 @@ function openLogin(back, then, copy = COPY.login) {
       <div class="or">OR</div>
       <a class="btn btn-secondary" href="signup.html">Sign Up For An Account</a></form>` }),
     forgot: () => ({ title: COPY.forgot.title, prev: true, body: `<form class="login" novalidate><p>${COPY.forgot.body}</p>${email}<button type="submit" class="btn btn-primary">Send Reset Link</button></form>` }),
-    sent: () => ({ title: COPY.sent.title, prev: true, body: `<div class="login"><p>${COPY.sent.body} ${copy.again || COPY.sent.again}</p><button type="button" class="btn btn-primary" data-step="login">Back to Log In</button></div>` })
+    sent: () => ({ title: COPY.sent.title, prev: true, body: `<div class="login"><p>${COPY.sent.body}</p><button type="button" class="btn btn-primary" data-step="login">Back to Log In</button></div>` })
   };
   let step = 'login', timer;
-  const box = openDialog({ ...steps.login(), back, onClose: () => clearTimeout(timer) });
+  const box = openDialog({ ...steps.login(), sheet: true, back, onClose: () => clearTimeout(timer) });
   /* Leaving the first step while it is logging in stops that login */
   const show = to => { clearTimeout(timer); timer = null; step = to; box.innerHTML = dialogHtml(steps[to]()); $('#dlg-title').focus({ preventScroll: true }); };
   box.addEventListener('click', e => {
@@ -250,7 +250,7 @@ function openLists({ sku, qty, back, onSave }) {
   const had = S.lists.filter(l => l.skus.includes(sku)).map(l => l.id), T = COPY.drawer;
   let pending = false, failed = false;
   const box = openDialog({
-    drawer: true, title: T.title, back,
+    hint: true, title: T.title, back,
     onClose: () => { if (failed) closeToast(false); },
     body: `<div class="create">
         <div class="row"><p id="dlg-hint">${T.hint}</p><button type="button" class="btn btn-secondary" id="dlg-create">${icon('plus-24')}${T.create}</button></div>
