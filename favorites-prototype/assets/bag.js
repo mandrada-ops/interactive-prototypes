@@ -1,4 +1,4 @@
-/* Shopping Bag. The heart never touches the line. Save to List moves it to the chosen lists. */
+/* Shopping Bag. Neither the heart nor Save to List changes the bag. */
 let openTiles = null, customTip = false;
 const OFFERS = { february: { name: 'February Mystery Sale', of: s => s * 0.05 }, missu: { name: 'MISSU', of: () => 2.5 } };
 const totals = () => {
@@ -73,23 +73,10 @@ function changed(focus) {
   (el && !el.disabled ? el : $('#bag-title')).focus({ preventScroll: true });
 }
 
-/* Save to List: out of the bag, with an Undo that puts everything back as it was */
+/* Save to List: as on the product page. The bag stays as it is, and the lists get the line's quantity. */
 function saveLine(l) {
-  openLists({ sku: l.sku, move: l.qty, back: 'save-' + l.id, onSave: ({ added, removed, kept, checked }) => {
-    const at = S.bag.findIndex(x => x.id === l.id), line = S.bag[at];
-    if (at < 0) return;
-    S.bag.splice(at, 1);
-    changed();
-    const undo = async () => {
-      try { await request(); } catch (e) { return toast('error', COPY.errBag, { label: 'Try Again', run: undo }, 'bag-title'); }
-      const same = S.bag.find(x => x.sku === line.sku); // added again in the meantime
-      if (same) same.qty = Math.min(same.max, same.qty + line.qty); else S.bag.splice(Math.min(at, S.bag.length), 0, line);
-      added.forEach(id => setIn(id, line.sku, false)); removed.forEach(id => setIn(id, line.sku, true, kept[id]));
-      confirmed[line.sku] = inList('favorites', line.sku);
-      changed('#save-' + (same || line).id);
-    };
-    toast('success', `Moved to ${listNames(checked)}`, { label: 'Undo', run: undo }, 'bag-title');
-  } });
+  const back = 'save-' + l.id;
+  openLists({ sku: l.sku, qty: l.qty, back, onSave: r => savedToast(l.sku, r, back) });
 }
 
 $('#app').addEventListener('click', e => {

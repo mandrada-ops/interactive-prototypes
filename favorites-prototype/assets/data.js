@@ -75,7 +75,7 @@ for (let i = 0; LISTING.length < RESULTS; i++) {
 const productBy = sku => LISTING.find(p => p.sku === sku);
 
 /* What is already saved before the shopper does anything. Every list also holds `other` products that are not in this prototype.
-   qty is how many of a product a list keeps: a line moved out of the bag keeps its quantity. */
+   qty is how many of a product a list keeps: a line saved from the bag brings its quantity. */
 const SAMPLE = {
   lists: [
     { id: 'favorites', name: 'Favorites', other: 16, skus: ['USA-045020', 'USA-484751'], qty: {} },
@@ -100,7 +100,7 @@ const METHODS = {
 };
 
 const COPY = {
-  drawer: { title: 'Save to List', hint: 'Lists this product is already in are checked.', fromBag: 'Saving to a List will remove this item from your Bag.', create: 'Create List', name: 'List name', discard: 'Discard new list',
+  drawer: { title: 'Save to List', hint: 'Lists this product is already in are checked.', create: 'Create List', name: 'List name', discard: 'Discard new list',
     taken: 'You already have a list named "{name}". Try a different name.' },
   loginHeader: { title: 'Log In', body: 'Enter your email and password to login.' },
   loginBag: { title: 'Log in to use your bag', body: 'Log in to your CosmoProf account to add products to your bag and check out.' },
@@ -109,6 +109,5 @@ const COPY = {
   /* The login's own `again` follows the body: saving a product is only mentioned when that is what the shopper was doing */
   sent: { title: 'Check your email', body: 'If there is a CosmoProf account for that email, we sent a link to reset your password. It can take a few minutes to arrive.', again: 'Then come back and log in.' },
   added: 'Added to Favorites', removed: 'Removed from Favorites',
-  errAdd: "Couldn't add to Favorites", errRemove: "Couldn't remove from Favorites", errRestore: "Couldn't restore to Favorites", errLists: "Couldn't save to your lists",
-  errBag: "Couldn't restore to your bag"
+  errAdd: "Couldn't add to Favorites", errRemove: "Couldn't remove from Favorites", errRestore: "Couldn't restore to Favorites", errLists: "Couldn't save to your lists"
 };

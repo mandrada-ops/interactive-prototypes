@@ -124,9 +124,13 @@ function toast(type, message, action, back = '') {
   t.addEventListener('focusout', start);
   start();
 }
-/* Desktop and tablet: 12px above the bottom of the header. Mobile: 16px under the black bar, or under the header of an open drawer. Stays in view when the header has scrolled away. */
+/* Desktop and tablet: 12px above the bottom of the header. Stays in view when the header has scrolled away.
+   Mobile: 16px under the black bar, or 16px above the footer of an open drawer. */
 function placeToast() {
-  const box = $('.toasts'), drawer = $('.drawer header'), y = isMobile() && drawer ? drawer.offsetHeight + 8 : isMobile() ? $('.site-bar').getBoundingClientRect().bottom + 16 : $('#header').getBoundingClientRect().bottom - 12;
+  const box = $('.toasts'), foot = isMobile() && $('.drawer footer');
+  box.style.bottom = foot ? foot.offsetHeight + 16 + 'px' : '';
+  if (foot) { box.style.top = 'auto'; return; }
+  const y = isMobile() ? $('.site-bar').getBoundingClientRect().bottom + 16 : $('#header').getBoundingClientRect().bottom - 12;
   box.style.top = Math.max(16, y) + 'px';
 }
 addEventListener('scroll', placeToast, { passive: true });
@@ -159,6 +163,7 @@ function openDialog({ drawer, back, onClose, ...content }) {
   document.body.style.paddingRight = bar ? bar + 'px' : '';
   const dim = $('.dim');
   dialog = { dim, back, onClose };
+  placeToast();
   let down = null;
   dim.onmousedown = e => { down = e.target; };
   dim.onclick = e => { if ((e.target === dim && down === dim) || e.target.closest('[data-close]')) closeDialog(); };
@@ -238,10 +243,10 @@ const listNames = ids => {
   const [first, ...rest] = S.lists.filter(l => ids.includes(l.id)).map(l => l.name);
   return first + (rest.length ? ` + ${plural(rest.length, 'list')}` : '');
 };
-/* move: the product comes out of the bag, and the lists keep that many of it (PDP: leave it out).
-   onSave({ added, removed, checked, kept }) runs once the lists are saved and shows the toast. kept: how many each removed list had. */
-function openLists({ sku, move, back, onSave }) {
-  if (!S.user) return openLogin(back, () => openLists({ sku, move, back, onSave }));
+/* qty: how many of the product the lists get (from the bag; PDP: leave it out).
+   onSave({ added, removed, kept }) runs once the lists are saved and shows the toast. kept: how many each removed list had. */
+function openLists({ sku, qty, back, onSave }) {
+  if (!S.user) return openLogin(back, () => openLists({ sku, qty, back, onSave }));
   const had = S.lists.filter(l => l.skus.includes(sku)).map(l => l.id), T = COPY.drawer;
   let pending = false, failed = false;
   const box = openDialog({
@@ -251,21 +256,20 @@ function openLists({ sku, move, back, onSave }) {
         <div class="row"><p id="dlg-hint">${T.hint}</p><button type="button" class="btn btn-secondary" id="dlg-create">${icon('plus-24')}${T.create}</button></div>
         <div class="row" hidden><div class="field"><label class="float" for="dlg-name">${T.name}</label><div class="control"><input id="dlg-name" type="text" maxlength="40" placeholder="${T.name}" autocomplete="off" enterkeyhint="done" aria-describedby="dlg-name-error"></div></div><button type="button" class="discard" aria-label="${T.discard}">${icon('trash-24')}</button></div>
         <p class="name-error" id="dlg-name-error" role="alert"></p></div>
-      <div class="area scroll">${move ? `<p class="notice">${icon('toast-info')}<span>${T.fromBag}</span></p>` : ''}
-      <ul class="lists">${S.lists.map(l => `<li><label class="check"><input type="checkbox" value="${l.id}"${had.includes(l.id) ? ' checked' : ''}><span>${esc(l.name)}</span></label><small>${plural(l.other + l.skus.length, 'item')}</small></li>`).join('')}</ul></div>`,
+      <div class="area scroll"><ul class="lists">${S.lists.map(l => `<li><label class="check"><input type="checkbox" value="${l.id}"${had.includes(l.id) ? ' checked' : ''}><span>${esc(l.name)}</span></label><small>${plural(l.other + l.skus.length, 'item')}</small></li>`).join('')}</ul></div>`,
     foot: `<button type="button" class="btn btn-secondary cancel" data-close>Cancel</button><button type="button" class="btn btn-primary" id="dlg-save">Save</button>`
   });
   const save = $('#dlg-save'), create = $('#dlg-create'), field = $('.field', box), name = $('#dlg-name');
   const [closed, naming] = $$('.create .row', box);
   const wanted = () => ({ ids: $$('.lists input:checked', box).map(i => i.value), name: name.value.trim() });
   const same = ids => ids.length === had.length && ids.every(id => had.includes(id));
-  /* From the bag there must be somewhere to move the product to. On the product page something has to change. */
+  /* Something has to change before it can be saved */
   const ready = () => {
     const w = wanted(), taken = w.name && S.lists.find(l => l.name.toLowerCase() === w.name.toLowerCase());
     $('#dlg-name-error').textContent = taken ? T.taken.replace('{name}', taken.name) : '';
     field.classList.toggle('error', !!taken);
     name.setAttribute('aria-invalid', !!taken);
-    save.disabled = !!taken || !w.name && (move ? !w.ids.length : same(w.ids));
+    save.disabled = !!taken || !w.name && same(w.ids);
   };
   const nameList = on => { closed.hidden = on; naming.hidden = !on; name.value = ''; ready(); (on ? name : create).focus(); };
   create.onclick = () => nameList(true);
@@ -276,7 +280,7 @@ function openLists({ sku, move, back, onSave }) {
   const send = async want => {
     if (pending) return;
     const added = want.ids.filter(id => !had.includes(id)), removed = had.filter(id => !want.ids.includes(id));
-    if (!move && !want.name && !added.length && !removed.length) return closeDialog();
+    if (!want.name && !added.length && !removed.length) return closeDialog();
     pending = true;
     const open = () => dialog && dialog.dim.contains(box);
     closeToast(false);
@@ -284,7 +288,6 @@ function openLists({ sku, move, back, onSave }) {
     try { await request(); } catch (e) {
       pending = false; failed = true;
       save.removeAttribute('aria-busy');
-      if (move && open()) closeDialog(true), focusOn(back);
       /* With the drawer still open, Try Again sends what is checked now */
       return toast('error', COPY.errLists, { label: 'Try Again', run: () => { if (!open()) send(want); else if (!save.disabled) send(wanted()); } }, open() ? 'dlg-save' : back);
     }
@@ -294,15 +297,15 @@ function openLists({ sku, move, back, onSave }) {
       S.lists.push(l); sortLists(); added.push(l.id);
     }
     const kept = Object.fromEntries(removed.map(id => [id, listBy(id).qty[sku]]));
-    added.forEach(id => setIn(id, sku, true, move)); removed.forEach(id => setIn(id, sku, false));
+    added.forEach(id => setIn(id, sku, true, qty)); removed.forEach(id => setIn(id, sku, false));
     confirmed[sku] = inList('favorites', sku);
     persist(); syncHearts();
     if (open()) closeDialog();
-    onSave({ added, removed, kept, checked: S.lists.filter(l => l.skus.includes(sku)).map(l => l.id) });
+    onSave({ added, removed, kept });
   };
   save.onclick = () => send(wanted());
 }
-/* PDP: the toast after saving */
+/* PDP and Bag: the toast after saving */
 function savedToast(sku, { added, removed, kept }, back) {
   if (added.length) return toast('success', `Saved to ${listNames(added)}`, { label: 'View Lists', href: myLists() }, back);
   const undo = async () => {
